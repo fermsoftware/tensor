@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+
+# A fake `apt-get` that only adds the packages to the database of dpkg.
+# The installation fails if $SANDBOX/no-packages exists.
+
+if [ "$1" != "install" ]; then
+    exit 0
+fi
+
+if [ -e "$SANDBOX/no-packages" ]; then
+    exit 1
+fi
+
+for package in "$@"; do
+    # Only packages for another architecture, such as `libffi-dev:arm64`.
+    if [[ "$package" == *:* ]]; then
+        cat >> /var/lib/dpkg/status <<EOF
+Package: ${package%:*}
+Status: install ok installed
+Maintainer: test
+Architecture: ${package#*:}
+Multi-Arch: same
+Version: 1
+Description: test
+
+EOF
+    fi
+done

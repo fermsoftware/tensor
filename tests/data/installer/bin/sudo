@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+
+# A fake `sudo` that runs the command directly and ignores calls such as `sudo -v`.
+
+if [[ "$1" != -* ]]; then
+    exec "$@"
+fi

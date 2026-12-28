@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+/venv/
+/.venv/
+
+# Created by tensor in the current directory
+/.cache/
+/.cpython/
+/.extensions/
+/.toolchains/
+/cross-build/
+/tarball-dist/
+/wheelhouse/
+/zip-dist/
+
+# Packaging
+/build/
+/dist/
+*.egg-info/
+
+# Personal Claude Code settings
+/.claude/settings.local.json

@@ -1,0 +1,208 @@
+""" Tests for the command line (cli/parser.py). """
+
+import contextlib
+import io
+import unittest
+
+from pathlib import Path
+
+from support import ProjectTestCase
+from tensor.cli import parse_args
+from tensor.models import (
+    Arch,
+    ArgCommand,
+    CPythonDownloadMethod,
+    Manylinux,
+    PackageFormat,
+    Platform,
+    UserPath
+)
+
+
+class ParserTest(ProjectTestCase):
+
+    def setUp(self):
+        super().setUp()
+        self.write("core.c")
+        self.write("extra/util.c")
+        self.project_file = self.write("pyproject.toml", """
+            [project]
+            name = "pkg"
+            version = "1.0"
+            [tool.tensor]
+            package = "pkg"
+            sources = ["extra/*.c"]
+            [[tool.tensor.extensions]]
+            name = "pkg._core"
+            sources = ["core.c"]
+            [[tool.tensor.extensions]]
+            name = "pkg._util"
+            sources = ["core.c"]
+        """)
+
+    def parse(self, *args):
+        return parse_args(["-C", str(self.project_file), *args])
+
+    def assertError(self, message, *args):
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            self.assertRaises(SystemExit, self.parse, *args)
+        self.assertRegex(stderr.getvalue(), message)
+
+    def test_command(self):
+        for platform in ("Windows", "Linux", "macOS", "Android", "iOS"):
+            for command in ("build", "clean", "configure", "package"):
+                with self.subTest(platform=platform, command=command):
+                    options = self.parse(platform, command)
+                    self.assertEqual(options.platform, Platform(platform))
+                    self.assertEqual(options.command, ArgCommand(command))
+
+        self.assertError("invalid choice", "Solaris", "build")
+        self.assertError("invalid choice", "Linux", "install")
+        self.assertError("required", "Linux")
+        self.assertError("required")
+
+    def test_global(self):
+        options = self.parse("Linux", "clean")
+        self.assertEqual(options.verbose, 0)
+
+        options = self.parse("-v", "2", "--cross-build-dir", "a", "--cache-dir", "b", "--toolchain-dir", "c",
+                             "Linux", "clean")
+        self.assertEqual(options.verbose, 2)
+        self.assertEqual(options.cross_build_dir, UserPath("a"))
+        self.assertEqual(options.cache_dir, UserPath("b"))
+        self.assertEqual(options.toolchain_dir, UserPath("c"))
+
+        self.assertError("--verbose: invalid", "-v", "-1", "Linux", "clean")
+        self.assertError("--verbose: invalid", "-v", "a", "Linux", "clean")
+
+    def test_user_path(self):
+        self.assertEqual(UserPath("a"), Path("a").resolve())
+        self.assertEqual(UserPath("a", "../b"), Path("b").resolve())
+        self.assertEqual(UserPath(self.root), self.root)
+        self.assertEqual(UserPath("~"), Path.home().resolve())
+        self.assertEqual(UserPath("~/a"), Path.home().resolve() / "a")
+        # Only at the start
+        self.assertEqual(UserPath("a/~"), Path("a/~").resolve())
+
+        self.assertEqual(self.parse("--cache-dir=~/a", "Linux", "clean").cache_dir, UserPath("~/a"))
+
+    def test_arch(self):
+        def arch(*args):
+            return self.parse("Linux", "clean", *args).arch
+
+        self.assertEqual(arch(), Arch.All)
+        self.assertEqual(arch("-a", "x86"), (Arch.x86,))
+        self.assertEqual(arch("--arch", "x86", "arm64"), (Arch.x86, Arch.arm64))
+        self.assertEqual(arch("--arch", "all"), Arch.All)
+        self.assertEqual(arch("--arch", "x86", "all"), Arch.All)
+
+        self.assertError("--arch: invalid Arch value: 'mips'", "Linux", "clean", "--arch", "mips")
+        self.assertError("expected at least one argument", "Linux", "clean", "--arch")
+
+    def test_build(self):
+        options = self.parse("Linux", "build")
+        self.assertEqual(options.module, ["pkg._core", "pkg._util"])
+        self.assertEqual(options.cpython_source, CPythonDownloadMethod.Git)
+        self.assertEqual(options.optimize, "O2")
+        self.assertIsNone(options.jobs)
+        self.assertFalse(options.debug)
+        self.assertFalse(options.perf)
+        self.assertEqual((options.define, options.undefine, options.include_dirs), ([], [], []))
+        self.assertFalse(options.py_options.py_limited_api)
+
+        options = self.parse("Linux", "build", "-m", "_util", "-j", "4", "-g", "--perf", "--optimize", "O3",
+                             "--cpython-source", "httpx", "--cpython-dest", "a",
+                             "-D", "A", "-D", "B=1", "-U", "C", "-I", "d", "-I", "e",
+                             "--py-min-version", "3.12", "--py-max-version", "3.13", "--py-limited-api")
+        self.assertEqual(options.module, ["pkg._util"])
+        self.assertEqual(options.jobs, 4)
+        self.assertTrue(options.debug)
+        self.assertTrue(options.perf)
+        self.assertEqual(options.optimize, "O3")
+        self.assertEqual(options.cpython_source, CPythonDownloadMethod.Httpx)
+        self.assertEqual(options.cpython_dest, UserPath("a"))
+        self.assertEqual(options.define, ["A", "B=1"])
+        self.assertEqual(options.undefine, ["C"])
+        self.assertEqual(options.include_dirs, ["d", "e"])
+        self.assertEqual(options.py_options.py_min_version, "3.12")
+        self.assertEqual(options.py_options.py_max_version, "3.13")
+        self.assertTrue(options.py_options.py_limited_api)
+
+        # Values of an earlier call are not kept
+        self.assertEqual(self.parse("Linux", "build").define, [])
+
+        for level in ("O0", "O1", "O2", "O3", "Osize", "Ofast"):
+            with self.subTest(level=level):
+                self.assertEqual(self.parse("Linux", "build", "--optimize", level).optimize, level)
+
+        self.assertError("--optimize: invalid choice: 'fast'", "Linux", "build", "--optimize", "fast")
+        self.assertError("--optimize: invalid choice: 'o2'", "Linux", "build", "--optimize", "o2")
+        self.assertError("--jobs: invalid", "Linux", "build", "-j", "-1")
+        self.assertError("--cpython-source: invalid", "Linux", "build", "--cpython-source", "ftp")
+        self.assertError("_missing", "Linux", "build", "-m", "_missing")
+
+    def test_package(self):
+        options = self.parse("Linux", "package")
+        self.assertEqual(options.format, PackageFormat.Wheel)
+        self.assertEqual(options.manylinux, Manylinux.Manylinux_2_28)
+        self.assertIsNone(options.package_dest)
+
+        options = self.parse("Linux", "package", "--format", "zip", "--manylinux", "manylinux2014",
+                             "--package-dest", "a")
+        self.assertEqual(options.format, PackageFormat.Zip)
+        self.assertEqual(options.manylinux, Manylinux.Manylinux2014)
+        self.assertEqual(options.package_dest, UserPath("a"))
+
+        self.assertError("--format: invalid", "Linux", "package", "--format", "rar")
+        self.assertError("--manylinux: invalid", "Linux", "package", "--manylinux", "2_28")
+
+    def test_project(self):
+        self.assertEqual(self.parse("Linux", "test").project.name, "pkg")
+        self.assertEqual(len(self.parse("Linux", "build").project.shared.sources), 1)
+        self.assertEqual(self.parse("Linux", "build", "-E", "extra/*").project.shared.sources, [])
+
+        self.write("pyproject.toml", "[project")
+        self.assertError("Expected ']'", "Linux", "build")
+        self.project_file.unlink()
+        self.assertError("pyproject.toml", "Linux", "package")
+        # Cleaning works without a project
+        self.assertEqual(self.parse("Linux", "clean").command, ArgCommand.Clean)
+
+    def test_platform_options(self):
+        def options(*args):
+            return self.parse(*args, "clean").platform_options
+
+        path = UserPath("a")
+        self.assertEqual(options("Windows", "--windows-sdk", "a").windows_sdk, path)
+        self.assertEqual(options("Windows", "--vswhere", "a").vswhere, path)
+        self.assertEqual(options("Linux", "--sysroot", "a").sysroot, path)
+
+        for platform in ("macOS", "iOS"):
+            with self.subTest(platform=platform):
+                self.assertIsNone(options(platform).deployment_target)
+                self.assertEqual(options(platform, "--deployment-target", "15.0").deployment_target, "15.0")
+                self.assertEqual(options(platform, "--sdkroot", "a").sdkroot, path)
+        self.assertEqual(options("macOS", "--sdk", "a").sdk, path)
+        self.assertEqual(options("iOS", "--sdk", "a").sdk, "a")
+        self.assertFalse(options("iOS").simulator)
+        self.assertTrue(options("iOS", "--simulator").simulator)
+
+        self.assertEqual(options("Android").android_api, 24)
+        self.assertFalse(options("Android").emulator)
+        # Each path in its own field
+        android = options("Android", "--android-home", "home", "--android-sdk", "sdk", "--android-ndk", "ndk",
+                          "--android-api", "30", "--emulator")
+        self.assertEqual(android.android_home, UserPath("home"))
+        self.assertEqual(android.android_sdk, UserPath("sdk"))
+        self.assertEqual(android.android_ndk, UserPath("ndk"))
+        self.assertEqual(android.android_api, 30)
+        self.assertTrue(android.emulator)
+
+        # They belong to one platform, and come before the command
+        self.assertError("unrecognized arguments|invalid choice", "Linux", "--simulator", "clean")
+        self.assertError("unrecognized arguments", "iOS", "clean", "--simulator")
+        self.assertError("--android-api: invalid", "Android", "--android-api", "a", "clean")
+
+
+if __name__ == "__main__":
+    unittest.main()
