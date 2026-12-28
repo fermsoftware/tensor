@@ -20,15 +20,22 @@ jobs:
 
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
 
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
+
+      # Ubuntu blocks the sandbox of the installer tests, which then skip themselves.
+      - name: Allow the installer test sandbox
+        if: runner.os == 'Linux'
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          unshare --map-root-user --mount true
 
       - name: Run tests
         run: python -m unittest discover tests
