@@ -111,17 +111,22 @@ class CleanerTest(PlatformTestCase):
         """)
         self.write("core.c")
 
-        def build(platform, *args):
+        def build(platform, *args, built=True):
             steps = []
             with (patch.object(tensor, "check_cpython_version"),
                   patch.object(tensor, "CPYTHON_DIR", self.root.joinpath("cpython")),
                   patch.object(tensor, "clean", lambda options: steps.append("clean")),
-                  patch.object(tensor, "get_python_interpreter", lambda: steps.append("interpreter") or "python"),
+                  patch.object(tensor, "is_python_built", lambda: steps.append("interpreter") or built),
+                  patch.object(tensor, "get_python_interpreter", return_value="python"),
+                  patch.object(tensor, "download_cpython", lambda *args: steps.append("download")),
+                  patch.object(tensor, "build_native_python", lambda: steps.append("native")),
                   patch.object(tensor, f"build_{platform.lower()}", lambda options: steps.append("build"))):
                 tensor.build(parse_args(["-C", str(project), *args, platform, "build"]))
             return steps
 
         self.assertEqual(build("Linux"), ["interpreter", "build"])
+        # An interpreter can exist, although its build was stopped halfway
+        self.assertEqual(build("Linux", built=False), ["interpreter", "download", "native", "build"])
         # On Windows, cleaning removes the interpreter, so it must come first
         self.assertEqual(build("Linux", "--clean"), ["clean", "interpreter", "build"])
         # The clean script of Windows is a part of CPython
