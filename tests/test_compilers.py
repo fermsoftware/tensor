@@ -261,12 +261,15 @@ class CompilersTest(ProjectTestCase):
             "link.exe", *cc.link_flags(options), "/LIBPATH:a", "m.lib", "z.lib", "Z.LIB", "/EXPORT:f",
             "a.obj", "/OUT:a.pyd", "/IMPLIB:a.lib"])
         self.assertIn("/DLL", cc.link_flags(options))
+        self.assertNotIn("/DEBUG", cc.link_flags(options))
+        self.assertIn("/DEBUG", cc.link_flags(config(LinkConfig, debug=True)))
 
         flags = cc.compile_flags(config())
         self.assertIn("/Od", flags)
         self.assertIn("/DNDEBUG", flags)
         flags = cc.compile_flags(config(debug=True, perf=True))
-        self.assertIn("/Zi", flags)
+        # In the object files, because a separate file would be created in the current directory
+        self.assertIn("/Z7", flags)
         self.assertIn("/Oy-", flags)
         self.assertNotIn("/DNDEBUG", flags)
         if WINDOWS:

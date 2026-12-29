@@ -250,6 +250,19 @@ class BuildTest(ProjectTestCase):
         self.assertEqual(self.values("pkg._core"), (10, 5, 6))
         self.assertEqual(self.values("pkg.sub._util"), (10, 0, 6))
 
+    @unittest.skipUnless(WINDOWS, "Only MSVC writes the debug information to another file")
+    def test_debug(self):
+        def symbols():
+            return sorted(path.name for path in self.extension_dir("extensions").rglob("*.pdb"))
+
+        existing = set(Path.cwd().glob("*.pdb"))
+        self.build()
+        self.assertEqual(symbols(), [])
+        self.assertEqual(self.build("--debug"), EVERYTHING)
+        self.assertEqual(symbols(), ["_core.pdb", "_util.pdb"])
+        self.assertEqual(self.values("pkg._core"), (10, 5, 1))
+        self.assertEqual(set(Path.cwd().glob("*.pdb")), existing)
+
     def test_sequential_build(self):
         with patch.object(type(self.platform), "supports_parallel_build", False):
             self.assertEqual(self.build(), EVERYTHING)
