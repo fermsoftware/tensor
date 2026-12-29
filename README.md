@@ -41,7 +41,9 @@ sudo apt update -y && sudo apt install -y build-essential pkg-config unzip libar
 To build for another architecture on Ubuntu 24.04, run the build through the installer script:
 
 ```bash
-ARCH=arm64 bash /path/to/tensor/shells/installers/install-linux-cross-dependencies.sh \
+TENSOR_DIR="$(python -c 'import tensor; print(tensor.__path__[0])')"
+
+ARCH=arm64 bash "$TENSOR_DIR/shells/installers/install-linux-cross-dependencies.sh" \
 tensor Linux build --arch arm64
 ```
 
@@ -82,8 +84,10 @@ source venv/bin/activate
 Install tensor:
 
 ```bash
-pip install tensor
+pip install tensor-cext
 ```
+
+The package is called `tensor-cext`, but the command is `tensor`.
 
 ### 📝 Project Configuration
 
@@ -369,4 +373,4 @@ tensor Linux build --help
 
 ### 📜 License
 
-The license of tensor has not been chosen yet. The bundled `progressbar` library in `tensor/lib/progressbar` is licensed under the LGPL.
+tensor is licensed under the [MIT License](https://github.com/fermsoftware/tensor/blob/main/LICENSE). The bundled `progressbar` library in `tensor/lib/progressbar` is licensed under the [LGPL 2.1 or later](https://github.com/fermsoftware/tensor/blob/main/LICENSES/LGPL-2.1-or-later.txt).

@@ -305,6 +305,7 @@ def create_parser() -> argparse.ArgumentParser:
     """
 
     parser = argparse.ArgumentParser(
+        prog="tensor",
         description=(
             "tensor - build tool for Python C extensions.\n\n"
             "Build, test and package Python C extensions for multiple platforms \n"
