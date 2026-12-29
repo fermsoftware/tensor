@@ -69,10 +69,20 @@ class PlatformsTest(PlatformTestCase):
         target = {"deployment_target": "15.4"}
         self.assertEqual(tag(Platform.macOS, Arch.x86_64), "cp313-abi3-macosx_10_9_x86_64")
         self.assertEqual(tag(Platform.macOS, Arch.arm64), "cp313-abi3-macosx_11_0_arm64")
-        self.assertEqual(tag(Platform.macOS, Arch.arm64, target), "cp313-abi3-macosx_15_4_arm64")
+        # Since macOS 11, pip accepts only the minor version 0
+        self.assertEqual(tag(Platform.macOS, Arch.arm64, target), "cp313-abi3-macosx_15_0_arm64")
+        self.assertEqual(tag(Platform.macOS, Arch.arm64, {"deployment_target": "12"}), "cp313-abi3-macosx_12_0_arm64")
+        self.assertEqual(tag(Platform.macOS, Arch.x86_64, {"deployment_target": "10.15"}),
+                         "cp313-abi3-macosx_10_15_x86_64")
+        self.assertEqual(tag(Platform.macOS, Arch.x86_64, {"deployment_target": "10.13.6"}),
+                         "cp313-abi3-macosx_10_13_x86_64")
 
         self.assertEqual(tag(Platform.iOS, Arch.arm64), "cp313-abi3-ios_13_0_arm64_iphoneos")
         self.assertEqual(tag(Platform.iOS, Arch.arm64, target), "cp313-abi3-ios_15_4_arm64_iphoneos")
+        self.assertEqual(tag(Platform.iOS, Arch.arm64, {"deployment_target": "15"}),
+                         "cp313-abi3-ios_15_0_arm64_iphoneos")
+        self.assertEqual(tag(Platform.iOS, Arch.arm64, {"deployment_target": "15.4.1"}),
+                         "cp313-abi3-ios_15_4_arm64_iphoneos")
         self.assertEqual(tag(Platform.iOS, Arch.x86_64, simulator=True), "cp313-abi3-ios_13_0_x86_64_iphonesimulator")
 
     @unittest.skipUnless(WINDOWS, "The suffix comes from the Windows interpreter")
