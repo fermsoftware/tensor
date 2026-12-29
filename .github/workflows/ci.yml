@@ -40,20 +40,19 @@ jobs:
       - name: Run tests
         run: python -m unittest discover tests
 
-  # Builds CPython and a small project, because no test does that for these platforms.
-  build-apple:
-    name: Build (${{ matrix.platform }}, arm64)
+  test-apple:
+    name: Test (${{ matrix.platform }} build)
     runs-on: macos-latest
     timeout-minutes: 45
 
     strategy:
       fail-fast: false
       matrix:
-        platform: [macOS, iOS]
-
-    defaults:
-      run:
-        working-directory: tests/data/example
+        include:
+          - platform: macOS
+            test: test_macos
+          - platform: iOS
+            test: test_ios
 
     steps:
       - name: Check out the repository
@@ -64,23 +63,9 @@ jobs:
         with:
           python-version: "3.14"
 
-      - name: Install tensor
-        run: python -m pip install "$GITHUB_WORKSPACE"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
 
-      - name: Build CPython and the extension
-        run: tensor --verbose 1 ${{ matrix.platform }} build --arch arm64
-
-      # The extension for iOS cannot be imported on macOS.
-      - name: Import the extension
-        if: matrix.platform == 'macOS'
-        run: tensor --verbose 1 macOS test --arch arm64
-
-      - name: Create the wheel
-        run: tensor --verbose 1 ${{ matrix.platform }} package --arch arm64
-
-      - name: Show the files in the wheel
-        run: |
-          for wheel in wheelhouse/*.whl; do
-            echo "$wheel"
-            python -m zipfile -l "$wheel"
-          done
+      # Downloads and builds CPython.
+      - name: Run the ${{ matrix.platform }} test
+        run: python -m unittest discover tests -p test_apple.py -k ${{ matrix.test }} -v

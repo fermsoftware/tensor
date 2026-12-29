@@ -1,4 +1,4 @@
-# A small project that CI builds with a real CPython.
+# A small project for the tests that build CPython.
 
 [project]
 name = "example"
