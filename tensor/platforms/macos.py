@@ -22,7 +22,12 @@ class MacOSPlatform(PlatformBase):
     def deployment_target(self):
         env = self.manifest["environment"]
         target = env.get("deployment_target") or APPLE_DEPLOYMENT_TARGETS[self.name][self.arch]
-        return target.replace(".", "_")
+        #: The wheel tag needs exactly two numbers, but `12` and `15.4.1` are valid targets.
+        major, minor, *_ = [*target.split("."), "0"]
+        #: Since macOS 11, pip accepts only the minor version 0.
+        if self.name == Platform.macOS and int(major) > 10:
+            minor = "0"
+        return f"{major}_{minor}"
 
     @property
     def wheel_tag(self) -> str:
