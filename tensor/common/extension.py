@@ -27,7 +27,6 @@ def make_extensions(platform: PlatformBase, options: TargetOption) -> tuple[Exte
     cross_build_dir = options.cross_build_dir
 
     py_options = options.py_options
-    py_min_version = py_options.py_min_version
     py_limited_api = py_options.py_limited_api
 
     py_include_dir = platform.python_include_dir(cross_build_dir)
@@ -35,8 +34,8 @@ def make_extensions(platform: PlatformBase, options: TargetOption) -> tuple[Exte
     define_macros = parse_defines([*shared.define_macros, *options.define])
     undef_macros = parse_undefines(options.undefine)
 
-    if py_limited_api and py_min_version:
-        define_macros.append(("Py_LIMITED_API", get_py_limited_api(py_min_version)))
+    if py_limited_api:
+        define_macros.append(("Py_LIMITED_API", get_py_limited_api(options.cpython_version)))
 
     libraries = list(shared.libraries)
     library_dirs = list(shared.library_dirs)

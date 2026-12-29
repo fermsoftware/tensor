@@ -32,8 +32,9 @@ from ..configs import (
     TOOLCHAIN_DIR,
     PYPROJECT_FILE,
     CROSS_BUILD_DIR,
-    PYTHON_MIN_VERSION,
-    PYTHON_MAX_VERSION
+    CPYTHON_TAG_MAP,
+    PYTHON_DEFAULT_VERSION,
+    PYTHON_PLATFORM_MIN_VERSIONS
 )
 from ..utils import load_project
 
@@ -84,6 +85,9 @@ def add_build_options(parser: argparse.ArgumentParser) -> None:
     add_arch_argument(parser, "Architectures for which to build extensions.")
 
     parser.add_argument(
+        "--cpython-version", type=str, choices=CPYTHON_TAG_MAP, default=None, metavar="VERSION", help=f"CPython version to build for. {PYTHON_DEFAULT_VERSION} by default, or the first one that the platform supports."
+    )
+    parser.add_argument(
         "--cpython-source", type=CPythonDownloadMethod, default=CPythonDownloadMethod.Git, metavar="METHOD", help="Method to download the CPython source code."
     )
     parser.add_argument(
@@ -112,12 +116,6 @@ def add_build_options(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument(
         "-E", "--exclude", action="append", default=[], metavar="PATH", help="Pattern of source files or directories to exclude."
-    )
-    parser.add_argument(
-        "--py-min-version", type=str, default=PYTHON_MIN_VERSION, metavar="VERSION", help="Minimum Python version to target for building extensions."
-    )
-    parser.add_argument(
-        "--py-max-version", type=str, default=PYTHON_MAX_VERSION, metavar="VERSION", help="Maximum Python version to target for building extensions."
     )
     parser.add_argument(
         "--py-limited-api", action="store_true", help="Build Python C extensions with limited API support."
@@ -396,9 +394,15 @@ def parse_args(argv: list[str] | None = None) -> BaseOption:
     if command == ArgCommand.Build:
         cls = BuildOption
 
-        _update({ "py_options": PythonOption(_pop("py_min_version"),
-                                             _pop("py_max_version"),
-                                             _pop("py_limited_api")) })
+        #: The versions are in ascending order.
+        versions = list(CPYTHON_TAG_MAP)
+        min_version = PYTHON_PLATFORM_MIN_VERSIONS.get(platform, versions[0])
+        if args.cpython_version is None:
+            args.cpython_version = max(PYTHON_DEFAULT_VERSION, min_version, key=versions.index)
+        elif versions.index(args.cpython_version) < versions.index(min_version):
+            parser.error(f"building for {platform} needs --cpython-version {min_version} or later")
+
+        _update({ "py_options": PythonOption(_pop("py_limited_api")) })
 
     elif command == ArgCommand.Clean:
         cls = CleanOption

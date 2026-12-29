@@ -251,6 +251,7 @@ The following options are available for the `build` command:
 | --------------------------- | -------------------------------------------------------------- |
 | `-m`, `--module MODULE`     | Extension modules to build, such as `_core`                    |
 | `-a`, `--arch ARCH`         | Target architectures: `x86`, `x86_64`, `armv7a` or `arm64`     |
+| `--cpython-version VERSION` | CPython version: `3.12` to `3.16` (default: `3.14`)            |
 | `--cpython-source METHOD`   | CPython download method: `git`, `curl` or `httpx`              |
 | `--cpython-dest PATH`       | Destination directory for CPython source                       |
 | `--optimize LEVEL`          | Optimization level: `O0`, `O1`, `O2`, `O3`, `Osize` or `Ofast` |
@@ -261,13 +262,16 @@ The following options are available for the `build` command:
 | `-U`, `--undefine MACRO`    | Undefine a macro                                               |
 | `-I`, `--include-dirs PATH` | Additional header search directories                           |
 | `-E`, `--exclude PATTERN`   | Exclude source files or directories                            |
-| `--py-min-version VERSION`  | Minimum Python version                                         |
-| `--py-max-version VERSION`  | Maximum Python version                                         |
-| `--py-limited-api`          | Build with Python Limited API support                          |
+| `--py-limited-api`          | Support `--cpython-version` and all later versions             |
 
 > [!NOTE]
 > If the `--module` option is not specified, all available extension modules 
 > are built by default.
+
+> [!NOTE]
+> - Android needs CPython 3.13 or later. iOS needs 3.15 or later, and builds for 3.15 by default.
+> - A project directory holds one CPython version. To build for another one, use another directory,
+>   or remove `.cpython`, `cross-build` and `.extensions` first.
 
 ##### Clean Options
 

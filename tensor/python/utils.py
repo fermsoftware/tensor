@@ -1,10 +1,18 @@
 
+import re
 import sys
 import subprocess
 
 from pathlib import Path
 
-from ..configs import HOST_PYTHON_DIR, PYTHON_MIN_VERSION, CPYTHON_TAG_MAP
+from ..configs import (
+    CPYTHON_DIR,
+    CROSS_BUILD_DIR,
+    EXTENSION_DIR,
+    HOST_PYTHON_DIR,
+    PYTHON_MIN_VERSION,
+    CPYTHON_TAG_MAP
+)
 
 
 def is_python_configured(build_dir: Path) -> bool:
@@ -162,6 +170,34 @@ def get_python_host_version() -> str:
         ) from e
 
     return result.stdout.strip()
+
+
+def check_cpython_version(version: str) -> None:
+    """
+    Checks that the CPython in the current directory has the specified version.
+
+    :param version:
+        A string representing the required Python version (e.g., "3.14").
+
+    :raise ValueError:
+        If another version was already downloaded or built.
+    """
+
+    header = CPYTHON_DIR.joinpath("Include", "patchlevel.h")
+
+    if get_python_interpreter() is not None:
+        found = get_python_host_version()
+    elif header.is_file():
+        numbers = re.findall(r"#define PY_M(?:AJOR|INOR)_VERSION\s+(\d+)", header.read_text(encoding="utf-8"))
+        found = ".".join(numbers)
+    else:
+        return
+
+    if found != version:
+        raise ValueError(
+            "This directory already has CPython %s, not %s. Build in another directory, or remove "
+            "'%s', '%s' and '%s' first." % (found, version, CPYTHON_DIR, CROSS_BUILD_DIR, EXTENSION_DIR)
+        )
 
 
 def get_cpython_tag(version: str = PYTHON_MIN_VERSION) -> str:

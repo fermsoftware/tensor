@@ -92,16 +92,8 @@ class IOSOption:
 class PythonOption:
     """
     A :class:`PythonOption` object represents the configuration for building
-    extensions for specific Python versions, including the minimum and maximum
-    supported Python versions and whether to use the stable ABI for Python
-    extensions.    
+    extensions for Python, such as whether to use the stable ABI.
     """
-
-    #: The minimum supported Python version.
-    py_min_version: str
-
-    #: The maximum supported Python version.
-    py_max_version: str
 
     #: Flag indicating whether to use the stable ABI for Python extensions.
     py_limited_api: bool
@@ -152,6 +144,9 @@ class BuildOption(BaseOption):
 
     #: The full names of the extension modules to build.
     module: list[str]
+
+    #: The CPython version to build for.
+    cpython_version: str
 
     #: The method for downloading CPython source.
     cpython_source: CPythonDownloadMethod

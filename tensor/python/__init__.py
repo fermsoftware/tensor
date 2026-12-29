@@ -18,6 +18,7 @@ from .utils import (
     get_python_executable,
     get_python_interpreter,
     get_py_limited_api,
+    check_cpython_version,
     get_python_host_version,
     get_cpython_tag
 )

@@ -43,6 +43,9 @@ class TargetOption(classoption):
     #: Whether to build for performance profiling.
     perf: bool
 
+    #: The CPython version to build for.
+    cpython_version: str
+
     #: Configuration for Python-specific build options.
     py_options: PythonOption
 

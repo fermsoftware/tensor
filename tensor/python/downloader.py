@@ -7,15 +7,30 @@ from ..configs import (
     CACHE_DIR,
     CPYTHON_DIR,
     CPYTHON_CLONE_URL,
-    CPYTHON_ARCHIVE_URL
+    CPYTHON_ARCHIVE_URL,
+    PYTHON_MAX_VERSION
 )
 
 
 #: Name of the downloaded CPython source archive.
-_CPYTHON_NAME = "cpython-main.zip"
+_CPYTHON_NAME = "cpython-%s.zip"
 
 #: Path to the configure file in the CPython source directory.
 _CONFIGURE_FILE = CPYTHON_DIR.joinpath("configure")
+
+
+def get_cpython_branch(version: str) -> str:
+    """
+    Returns the branch that contains the source code of the specified CPython version.
+
+    :param version:
+        A string representing the CPython version (e.g., "3.14").
+
+    :return:
+        The name of the branch.
+    """
+
+    return "main" if version == PYTHON_MAX_VERSION else version
 
 
 def cpython_downloader(func: callable) -> callable:
@@ -31,7 +46,7 @@ def cpython_downloader(func: callable) -> callable:
     """
 
     @wraps(func)
-    def wrapper(dest: Path) -> None:
+    def wrapper(version: str, dest: Path) -> None:
         from ..utils.extract import extract_archive
         from ..utils.logger import logger
 
@@ -43,10 +58,10 @@ def cpython_downloader(func: callable) -> callable:
         if func.__name__ == "download_cpython_git":
             archive = CPYTHON_DIR #: Actually, this is the destination directory for Git clone.
         else:
-            archive = dest.joinpath(_CPYTHON_NAME)
+            archive = dest.joinpath(_CPYTHON_NAME % (version, ))
             need_extract = True
 
-        func(archive, logger.verbose)
+        func(version, archive, logger.verbose)
 
         if not _CONFIGURE_FILE.exists():
             if need_extract:
@@ -63,10 +78,12 @@ def cpython_downloader(func: callable) -> callable:
 
 
 @cpython_downloader
-def download_cpython_git(dest: Path, verbose: bool) -> None:
+def download_cpython_git(version: str, dest: Path, verbose: bool) -> None:
     """
     Download the CPython source code using `Git`.
 
+    :param version:
+        The CPython version to download, such as `3.14`.
     :param dest:
         The destination path where the CPython source code will be cloned.
     :param verbose:
@@ -75,14 +92,16 @@ def download_cpython_git(dest: Path, verbose: bool) -> None:
 
     from ..utils.git import git_clone
 
-    git_clone(CPYTHON_CLONE_URL, dest, depth=1, exist_ok=True, verbose=verbose)
+    git_clone(CPYTHON_CLONE_URL, dest, branch=get_cpython_branch(version), depth=1, exist_ok=True, verbose=verbose)
 
 
 @cpython_downloader
-def download_cpython_curl(dest: Path, verbose: bool) -> None:
+def download_cpython_curl(version: str, dest: Path, verbose: bool) -> None:
     """
     Download the CPython source code using `curl`.
 
+    :param version:
+        The CPython version to download, such as `3.14`.
     :param dest:
         The destination path where the CPython source code will be saved.
     :param verbose:
@@ -91,14 +110,16 @@ def download_cpython_curl(dest: Path, verbose: bool) -> None:
 
     from ..utils.downloader import download_curl
 
-    download_curl(CPYTHON_ARCHIVE_URL, dest, verbose=verbose)
+    download_curl(CPYTHON_ARCHIVE_URL % (get_cpython_branch(version), ), dest, verbose=verbose)
 
 
 @cpython_downloader
-def download_cpython_httpx(dest: Path, verbose: bool) -> None:
+def download_cpython_httpx(version: str, dest: Path, verbose: bool) -> None:
     """
     Download the CPython source code using `httpx`.
 
+    :param version:
+        The CPython version to download, such as `3.14`.
     :param dest:
         The destination path where the CPython source code will be saved.
     :param verbose:
@@ -107,15 +128,17 @@ def download_cpython_httpx(dest: Path, verbose: bool) -> None:
 
     from ..utils.downloader import download_httpx
 
-    download_httpx(CPYTHON_ARCHIVE_URL, dest, verbose=verbose)
+    download_httpx(CPYTHON_ARCHIVE_URL % (get_cpython_branch(version), ), dest, verbose=verbose)
 
 
-def download_cpython(method: CPythonDownloadMethod, dest: Path = CACHE_DIR) -> None:
+def download_cpython(method: CPythonDownloadMethod, version: str, dest: Path = CACHE_DIR) -> None:
     """
     Downloads the CPython source code using the specified method.
 
     :param method:
         The method to use for downloading the CPython source code.
+    :param version:
+        The CPython version to download, such as `3.14`.
     :param dest:
         The destination path where the CPython source code will be saved.
 
@@ -136,4 +159,4 @@ def download_cpython(method: CPythonDownloadMethod, dest: Path = CACHE_DIR) -> N
             "The '%s' download method is not supported." % (method.value, )
         )
 
-    action(dest)
+    action(version, dest)
