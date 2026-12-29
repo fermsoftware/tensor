@@ -247,7 +247,8 @@ class MSVCCompiler(CompilerBase):
         flags = ["/c", "/nologo", "/utf-8", "/W3", "/MD", "/FS",
                  "/D_CRT_SECURE_NO_WARNINGS", "/D_CRT_NONSTDC_NO_WARNINGS"]
         if config.options.debug:
-            flags.append("/Zi")
+            #: Stored in the object files. `/Zi` would write to the current directory.
+            flags.append("/Z7")
         else:
             flags.append("/DNDEBUG")
         if config.options.optimize:
@@ -262,6 +263,9 @@ class MSVCCompiler(CompilerBase):
         flags = ["/nologo", "/DLL", "/INCREMENTAL:NO", "/MANIFEST:EMBED,ID=2", "/MANIFESTUAC:NO"]
         if config.options.optimize:
             flags.extend(["/OPT:REF", "/OPT:ICF"])
+        if config.options.debug:
+            #: Creates a `.pdb` file next to the extension module.
+            flags.append("/DEBUG")
         return flags
 
     def set_include_flag(self, include_dirs: Iterable[str]) -> list[str]:
