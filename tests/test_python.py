@@ -1,12 +1,17 @@
-""" Tests for choosing and downloading a CPython version (python/). """
+""" Tests for choosing, downloading and building a CPython version (python/). """
 
+import subprocess
 import unittest
 
 from unittest.mock import patch
 
-from support import ProjectTestCase
+from support import ProjectTestCase, WINDOWS
+from tensor.android.build import make_android
+from tensor.apple.build import make_apple
+from tensor.linux.build import make_linux
 from tensor.models import CPythonDownloadMethod
-from tensor.python import check_cpython_version, download_cpython
+from tensor.python import build_native_python, check_cpython_version, download_cpython, is_python_built
+from tensor.windows.build import make_windows
 
 
 class PythonTest(ProjectTestCase):
@@ -42,7 +47,7 @@ class PythonTest(ProjectTestCase):
     def test_check_version(self):
         def check(version, host=None):
             with (patch("tensor.python.utils.CPYTHON_DIR", self.cpython_dir),
-                  patch("tensor.python.utils.get_python_interpreter", return_value=host and "python"),
+                  patch("tensor.python.utils.is_python_built", return_value=host is not None),
                   patch("tensor.python.utils.get_python_host_version", return_value=host)):
                 check_cpython_version(version)
 
@@ -61,6 +66,71 @@ class PythonTest(ProjectTestCase):
         # The interpreter can be older than the source code, if only that was replaced
         check("3.14", host="3.14")
         self.assertRaisesRegex(ValueError, "already has CPython 3.16, not 3.14", check, "3.14", host="3.16")
+
+    def test_interrupted_build(self):
+        for name, function in (("linux", make_linux), ("android", make_android), ("apple", make_apple)):
+            with self.subTest(platform=name):
+                build_dir = self.write(f"{name}/config.status").parent
+
+                def make(fail=None):
+                    steps = []
+
+                    def run(command, **kwargs):
+                        steps.append("install" if "install" in command else "make")
+                        if steps[-1] == fail:
+                            raise subprocess.CalledProcessError(2, command)
+                        # Exists before anything is installed
+                        self.write(f"{name}/python")
+
+                    with patch(f"tensor.{name}.build.run_command", run), patch(f"tensor.{name}.build.logger"):
+                        if fail:
+                            self.assertRaisesRegex(RuntimeError, "Failed to build", function, build_dir, "host")
+                        else:
+                            function(build_dir, "host")
+                    return steps
+
+                self.assertEqual(make(fail="make"), ["make"])
+                self.assertEqual(make(fail="install"), ["make", "install"])
+                # Continues, because the installation did not finish
+                self.assertEqual(make(), ["make", "install"])
+                self.assertEqual(make(), [])
+
+    def test_interrupted_windows_build(self):
+        self.write(".cpython/PCbuild/build.bat")
+        build_dir = self.write(".cpython/PCbuild/arm64/python.exe").parent
+
+        with (patch("tensor.windows.build.CPYTHON_DIR", self.cpython_dir), patch("tensor.windows.build.logger"),
+              patch("tensor.windows.build.run_command") as run):
+            run.side_effect = subprocess.CalledProcessError(1, "build.bat")
+            self.assertRaisesRegex(RuntimeError, "Failed to build", make_windows, build_dir, "arm64")
+            # The interpreter exists, but the build did not finish
+            run.side_effect = None
+            make_windows(build_dir, "arm64")
+            self.assertEqual(run.call_count, 2)
+            make_windows(build_dir, "arm64")
+            self.assertEqual(run.call_count, 2)
+
+    def test_interrupted_native_build(self):
+        self.write(".cpython/configure")
+        self.write(".cpython/PCbuild/build.bat")
+        host_dir = self.cpython_dir.joinpath("PCbuild")
+
+        def run(command, **kwargs):
+            # Windows has a directory for each architecture
+            for name in ("PCbuild/win32", "PCbuild/amd64", "PCbuild/arm64") if WINDOWS else ("PCbuild", ):
+                self.write(f".cpython/{name}/python.exe")
+            if fail and "configure" not in str(command):
+                raise subprocess.CalledProcessError(2, command)
+
+        with (patch("tensor.python.build.CPYTHON_DIR", self.cpython_dir),
+              patch("tensor.python.build.HOST_PYTHON_DIR", host_dir),
+              patch("tensor.utils.logger.logger"), patch("tensor.utils.cmd.run_command", run)):
+            fail = True
+            self.assertRaisesRegex(RuntimeError, "failed with exit code 2", build_native_python)
+            self.assertFalse(is_python_built(host_dir))
+            fail = False
+            build_native_python()
+            self.assertTrue(is_python_built(host_dir))
 
 
 if __name__ == "__main__":

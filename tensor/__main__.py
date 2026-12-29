@@ -17,7 +17,8 @@ from .python import (
     build_native_python,
     check_cpython_version,
     download_cpython,
-    get_python_interpreter
+    get_python_interpreter,
+    is_python_built
 )
 from .utils import logger
 
@@ -57,8 +58,7 @@ def build(options: BuildOption) -> None:
     log_action("Building", platform.value)
 
     with logger.phase("Prepare Python interpreter"):
-        interpreter = get_python_interpreter()
-        if interpreter is None:
+        if not is_python_built():
             logger.warning("Python interpreter is not available.")
 
             with logger.section("Download CPython source code"):
@@ -69,7 +69,7 @@ def build(options: BuildOption) -> None:
                 build_native_python()
         else:
             logger.success("Python interpreter is available at:")
-            logger.info(f"    {interpreter}")
+            logger.info(f"    {get_python_interpreter()}")
 
     builders = {
         Platform.Windows: build_windows,

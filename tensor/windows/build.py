@@ -14,7 +14,7 @@ from ..configs import (
     CROSS_BUILD_DIR
 )
 from ..platforms import get_platform
-from ..python import get_python_interpreter
+from ..python import is_python_built, mark_python_built
 from ..utils import (
     run_command,
     write_manifest,
@@ -43,7 +43,7 @@ def make_windows(build_dir: Path, host: str, *, env: dict[str, str] | None = Non
         If the build commands fail to run successfully.
     """
 
-    if get_python_interpreter(build_dir):
+    if is_python_built(build_dir):
         logger.success(
             f"{build_dir} is already built, skipping build."
         )
@@ -78,6 +78,8 @@ def make_windows(build_dir: Path, host: str, *, env: dict[str, str] | None = Non
         raise RuntimeError(
             "Failed to build Windows CPython for '%s'." % (ms_arch, )
         ) from e
+
+    mark_python_built(build_dir)
 
 
 def build_windows(options: BuildOption) -> None:

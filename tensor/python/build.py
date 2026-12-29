@@ -6,6 +6,8 @@ from pathlib import Path
 
 from ..configs import CPYTHON_DIR, HOST_PYTHON_DIR
 
+from .utils import mark_python_built
+
 
 def build_native_python() -> None:
     """
@@ -71,3 +73,5 @@ def build_native_python() -> None:
             raise RuntimeError(
                 "Command '%s' failed with exit code %d." % (join_command(cmd), e.returncode)
             ) from e
+
+    mark_python_built(HOST_PYTHON_DIR)

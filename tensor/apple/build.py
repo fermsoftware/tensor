@@ -21,6 +21,7 @@ from ..platforms import get_platform
 from ..python import (
     is_python_configured,
     is_python_built,
+    mark_python_built,
     get_python_interpreter
 )
 from ..utils import (
@@ -256,6 +257,8 @@ def make_apple(build_dir: Path, host: str, *, env: dict[str, str] | None = None,
             raise RuntimeError(
                 "Failed to build Apple CPython for '%s'." % (host, )
             ) from e
+
+    mark_python_built(build_dir)
 
 
 def build_apple(options: BuildOption) -> None:

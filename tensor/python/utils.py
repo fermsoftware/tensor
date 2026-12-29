@@ -15,6 +15,11 @@ from ..configs import (
 )
 
 
+#: Name of the file that marks a finished build. The interpreter cannot, because
+#: it exists before the rest of CPython is built and installed.
+_BUILT_FILE = "tensor-built"
+
+
 def is_python_configured(build_dir: Path) -> bool:
     """
     Whether the Python interpreter is already configured in the specified build directory.
@@ -57,18 +62,36 @@ def get_python_executable(build_dir: Path = HOST_PYTHON_DIR) -> Path | None:
     return None
 
 
-def is_python_built(build_dir: Path) -> bool:
+def is_python_built(build_dir: Path = HOST_PYTHON_DIR) -> bool:
     """
-    Whether the Python interpreter is already built in the specified build directory.
+    Whether the Python interpreter is already built and installed in the specified
+    build directory.
 
     :param build_dir:
         The base directory where the Python interpreter is built.
 
     :return:
-        True if the Python interpreter is already built, False otherwise.
+        True if the build and the installation finished, False otherwise.
     """
 
-    return get_python_executable(build_dir) is not None
+    if sys.platform == "win32":
+        build_dir = get_python_win_interpreter_dir(build_dir)
+
+    return build_dir.joinpath(_BUILT_FILE).is_file()
+
+
+def mark_python_built(build_dir: Path) -> None:
+    """
+    Record that the Python interpreter was built and installed successfully.
+
+    :param build_dir:
+        The base directory where the Python interpreter is built.
+    """
+
+    if sys.platform == "win32":
+        build_dir = get_python_win_interpreter_dir(build_dir)
+
+    build_dir.joinpath(_BUILT_FILE).touch()
 
 
 if sys.platform == "win32":
@@ -185,7 +208,8 @@ def check_cpython_version(version: str) -> None:
 
     header = CPYTHON_DIR.joinpath("Include", "patchlevel.h")
 
-    if get_python_interpreter() is not None:
+    #: An interpreter from an unfinished build may not run.
+    if is_python_built():
         found = get_python_host_version()
     elif header.is_file():
         numbers = re.findall(r"#define PY_M(?:AJOR|INOR)_VERSION\s+(\d+)", header.read_text(encoding="utf-8"))
