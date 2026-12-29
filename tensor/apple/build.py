@@ -35,7 +35,7 @@ from ..utils import (
 
 
 def setup_apple_env(platform: Platform, host: str | None = None, prefix_dir: Path | None = None,
-                    deployment_target: str | None = None) -> dict[str, str]:
+                    deployment_target: str | None = None, sdk: Path | None = None) -> dict[str, str]:
     """
     Set up the Apple environment for building CPython.
 
@@ -48,6 +48,8 @@ def setup_apple_env(platform: Platform, host: str | None = None, prefix_dir: Pat
         If omitted, the default prefix configured by the setup script is used.
     :param deployment_target:
         The minimum supported version of the target platform.
+    :param sdk:
+        The path to the Apple SDK. If omitted, `xcrun` locates it.
 
     :return:
         A dictionary containing the environment variables required for the
@@ -70,6 +72,9 @@ def setup_apple_env(platform: Platform, host: str | None = None, prefix_dir: Pat
 
     if deployment_target:
         cmd += f" APPLE_DEPLOYMENT_TARGET={shlex.quote(deployment_target)}"
+
+    if sdk is not None:
+        cmd += f" APPLE_SDK_PATH={shlex.quote(str(sdk))}"
 
     cmd += f" . {shlex.quote(str(script))}; export -p"
 
@@ -321,7 +326,8 @@ def build_apple(options: BuildOption) -> None:
                                       cache_dir=cache_dir, jobs=jobs)
 
             with logger.section(f"Setup Environment for {arch.value} {target}"):
-                env = setup_apple_env(platform, cpython_host, prefix_dir, deployment_target)
+                env = setup_apple_env(platform, cpython_host, prefix_dir, deployment_target,
+                                      sdk=platform_options.sdk)
 
             with logger.section(f"Configure CPython for {platform.value} - {arch.value} {target}"):
                 configure_apple(build_dir, platform, cpython_host, prefix_dir=prefix_dir, env=env, verbose=logger.verbose)

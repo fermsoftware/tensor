@@ -229,6 +229,9 @@ The following options are available for specific platforms:
 | `--sdk               SDK`     | Path to the macOS SDK           |
 | `--deployment-target VERSION` | Minimum supported macOS version |
 
+> [!NOTE]
+> CPython is not built again when `--sdk` changes. Add `--clean` to rebuild it.
+
 **Android**
 
 | Option               | Description                                          |
@@ -246,6 +249,9 @@ The following options are available for specific platforms:
 | `--sdk               SDK`     | Path to the iOS SDK            |
 | `--deployment-target VERSION` | Minimum supported iOS version  |
 | `--simulator`                 | Build for the iOS simulator    |
+
+> [!NOTE]
+> CPython is not built again when `--sdk` changes. Add `--clean` to rebuild it.
 
 #### Command Options
 

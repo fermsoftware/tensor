@@ -276,7 +276,7 @@ def add_ios_options(parser: argparse._SubParsersAction, name: str) -> None:
     ios = add_platform_subparser(parser, name)
 
     ios.add_argument(
-        "--sdk", type=str, default=None, metavar="SDK", help="Path to the iOS SDK."
+        "--sdk", type=UserPath, default=None, metavar="SDK", help="Path to the iOS SDK."
     )
     ios.add_argument(
         "--deployment-target", type=str, default=None, metavar="VERSION", help="Minimum iOS version to target for building Python C extensions."
