@@ -18,12 +18,8 @@ from .types import PositiveInt, UserPath
 class WindowsOption:
     """
     A :class:`WindowsOption` object represents the configuration for building
-    extensions on Windows, including the paths to the Windows SDK and the
-    ``vswhere`` executable.
+    extensions on Windows, including the path to the ``vswhere`` executable.
     """
-
-    #: Path to the Windows SDK.
-    windows_sdk: UserPath | None
 
     #: Path to the ``vswhere`` executable.
     vswhere: UserPath | None
@@ -45,15 +41,12 @@ class LinuxOption:
 class MacOSOption:
     """
     A :class:`MacOSOption` object represents the configuration for building
-    extensions on macOS, including the SDK identifier, the path to the SDK root,
-    and the minimum deployment target.
+    extensions on macOS, including the SDK identifier and the minimum
+    deployment target.
     """
 
     #: macOS SDK identifier.
     sdk: str | None
-
-    #: Path to the macOS SDK root.
-    sdkroot: UserPath | None
 
     #: Minimum macOS deployment target.
     deployment_target: str | None
@@ -63,18 +56,12 @@ class MacOSOption:
 class AndroidOption:
     """
     A :class:`AndroidOption` object represents the configuration for building
-    extensions on Android, including the paths to the Android NDK and SDK, the
-    Android home directory, and the Android API level to target.
+    extensions on Android, including the path to the Android NDK and the
+    Android API level to target.
     """
 
     #: Path to the Android NDK.
     android_ndk: UserPath | None
-
-    #: Path to the Android SDK.
-    android_sdk: UserPath | None
-
-    #: Android home directory.
-    android_home: UserPath | None
 
     #: Android API level to target.
     android_api: PositiveInt
@@ -87,15 +74,12 @@ class AndroidOption:
 class IOSOption:
     """
     A :class:`IOSOption` object represents the configuration for building
-    extensions on iOS, including the SDK identifier, the path to the SDK root,
-    and the minimum deployment target.
+    extensions on iOS, including the SDK identifier and the minimum
+    deployment target.
     """
 
     #: iOS SDK identifier.
     sdk: str | None
-
-    #: Path to the iOS SDK root.
-    sdkroot: UserPath | None
 
     #: Minimum iOS deployment target.
     deployment_target: str | None
@@ -140,7 +124,7 @@ class BaseOption:
     #: The directory for the toolchain.
     toolchain_dir: UserPath
 
-    #: Whether to clean build artifacts before running tasks.
+    #: Whether to clean build artifacts before building.
     clean: bool
 
     #: The verbosity level for the build process.
@@ -215,18 +199,6 @@ class CleanOption(BaseOption):
 
 
 @dataclass(slots=True)
-class ConfigureOption(BaseOption):
-    """
-    A :class:`ConfigureOption` object represents the configuration for
-    configuring the build environment, including the architectures for which
-    to configure.
-    """
-
-    #: The platform-specific options.
-    platform_options: WindowsOption | LinuxOption | MacOSOption | AndroidOption | IOSOption
-
-
-@dataclass(slots=True)
 class PackageOption(BaseOption):
     """
     A :class:`PackageOption` object represents the configuration for packaging
@@ -263,49 +235,3 @@ class TestOption(BaseOption):
 
     #: The platform-specific options.
     platform_options: WindowsOption | LinuxOption | MacOSOption | AndroidOption | IOSOption
-
-
-@dataclass(slots=True)
-class CIOption(BaseOption):
-    """
-    A :class:`CIOption` object represents the configuration for running
-    continuous integration (CI) tasks, including the architectures for which
-    to run CI tasks and the CI command to execute.
-    """
-
-    #: The platform-specific options.
-    platform_options: WindowsOption | LinuxOption | MacOSOption | AndroidOption | IOSOption
-
-
-@dataclass(slots=True)
-class EnvOption(BaseOption): ...
-
-
-@dataclass(frozen=True, slots=True)
-class WindowsEnvOption: ...
-
-
-@dataclass(frozen=True, slots=True)
-class LinuxEnvOption:
-    #: 
-    host: str
-
-
-@dataclass(frozen=True, slots=True)
-class MacOSEnvOption: ...
-
-
-@dataclass(frozen=True, slots=True)
-class AndroidEnvOption:
-    #: 
-    host: str
-
-    #: 
-    android_api: int
-
-    #: 
-    prefix_dir: UserPath
-
-
-@dataclass(frozen=True, slots=True)
-class IOSEnvOption: ...

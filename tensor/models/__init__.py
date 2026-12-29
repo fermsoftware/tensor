@@ -19,22 +19,14 @@ from .option import (
     BaseOption,
     BuildOption,
     CleanOption,
-    ConfigureOption,
     PackageOption,
     TestOption,
-    CIOption,
-    EnvOption,
     WindowsOption,
     LinuxOption,
     MacOSOption,
     AndroidOption,
     IOSOption,
-    PythonOption,
-    WindowsEnvOption,
-    LinuxEnvOption,
-    MacOSEnvOption,
-    AndroidEnvOption,
-    IOSEnvOption
+    PythonOption
 )
 from .platform import Platform
 from .project import ExtensionConfig, ProjectConfig

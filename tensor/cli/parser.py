@@ -5,10 +5,8 @@ from ..models import (
     BaseOption,
     BuildOption,
     CleanOption,
-    ConfigureOption,
     PackageOption,
     TestOption,
-    CIOption,
     ArgCommand,
     CPythonDownloadMethod,
     PackageFormat,
@@ -18,7 +16,6 @@ from ..models import (
     MacOSOption,
     AndroidOption,
     IOSOption,
-    EnvOption,
     PythonOption,
     Arch,
     Manylinux,
@@ -28,7 +25,6 @@ from ..models import (
 )
 from ..configs import (
     ANDROID_API,
-    ANDROID_SDK,
     ANDROID_NDK,
     OPTIMIZE_LEVEL,
     OPTIMIZATION_MAP,
@@ -70,25 +66,6 @@ def add_arch_argument(parser: argparse.ArgumentParser, help: str) -> None:
 
     parser.add_argument(
         "-a", "--arch", nargs="+", type=Arch, default=Arch.All, metavar="ARCH", help=help
-    )
-
-
-def add_ci_argument(parser: argparse.ArgumentParser, help: str = "") -> None:
-    """
-    Adds a CI mode argument to the given argument parser.
-
-    :param parser:
-        The argument parser to which the CI mode argument will be added.
-    :param help:
-        The help text for the CI mode argument.
-    """
-
-    group = parser.add_mutually_exclusive_group()
-    group.add_argument(
-        "--fast-ci", action="store_const", dest="ci_mode", const="fast", help="Run fast continuous integration tasks."
-    )
-    group.add_argument(
-        "--slow-ci", action="store_const", dest="ci_mode", const="slow", help="Run slow continuous integration tasks."
     )
 
 
@@ -158,17 +135,6 @@ def add_clean_options(parser: argparse.ArgumentParser) -> None:
     add_arch_argument(parser, "Architectures for which to clean build artifacts.")
 
 
-def add_configure_options(parser: argparse.ArgumentParser) -> None:
-    """
-    Adds configure options to the given argument parser.
-
-    :param parser:
-        The argument parser to which the configure options will be added.
-    """
-
-    add_arch_argument(parser, "Architectures for which to configure the build environment.")
-
-
 def add_package_options(parser: argparse.ArgumentParser) -> None:
     """
     Adds package options to the given argument parser.
@@ -201,29 +167,6 @@ def add_test_options(parser: argparse.ArgumentParser) -> None:
     add_arch_argument(parser, "Architectures for which to run tests.")
 
 
-def add_ci_options(parser: argparse.ArgumentParser) -> None:
-    """
-    Adds CI options to the given argument parser.
-
-    :param parser:
-        The argument parser to which the CI options will be added.
-    """
-
-    add_arch_argument(parser, "Architectures for which to run CI tasks.")
-    add_ci_argument(parser)
-
-
-def add_env_options(parser: argparse.ArgumentParser) -> None:
-    """
-    Adds environment options to the given argument parser.
-
-    :param parser:
-        The argument parser to which the environment options will be added.
-    """
-
-    add_arch_argument(parser, "Architectures for which to set up the environment.")
-
-
 def add_platform_options(parser: argparse.ArgumentParser, name: str) -> None:
     """
     Adds platform-specific options to the given argument parser.
@@ -239,11 +182,8 @@ def add_platform_options(parser: argparse.ArgumentParser, name: str) -> None:
 
     for cmd, msg, add_options in [(ArgCommand.Build, f"Build Python C extensions for {name}", add_build_options),
                                   (ArgCommand.Clean, f"Clean build artifacts for {name}", add_clean_options),
-                                  (ArgCommand.Configure, f"Configure the build environment for {name}", add_configure_options),
                                   (ArgCommand.Package, f"Create a distribution package for {name}", add_package_options),
-                                  (ArgCommand.Test, f"Run tests for the built Python C extensions on {name}", add_test_options),
-                                  (ArgCommand.CI, f"Run continuous integration tasks for the built Python C extensions on {name}", add_ci_options),
-                                  (ArgCommand.Env, f"Set up the environment for building Python C extensions on {name}", add_env_options)]:
+                                  (ArgCommand.Test, f"Run tests for the built Python C extensions on {name}", add_test_options)]:
         subparser = command.add_parser(cmd.value, help=msg)
         add_options(subparser)
 
@@ -258,9 +198,6 @@ def add_windows_options(parser: argparse._SubParsersAction, name: str) -> None:
 
     windows = add_platform_subparser(parser, name)
 
-    windows.add_argument(
-        "--windows-sdk", type=UserPath, default=None, metavar="PATH", help="Path to the Windows SDK."
-    )
     windows.add_argument(
         "--vswhere", type=UserPath, default=None, metavar="PATH", help="Path to the vswhere executable."
     )
@@ -299,9 +236,6 @@ def add_macos_options(parser: argparse._SubParsersAction, name: str) -> None:
         "--sdk", type=UserPath, default=None, metavar="SDK", help="Path to the macOS SDK."
     )
     macos.add_argument(
-        "--sdkroot", type=UserPath, default=None, metavar="PATH", help="Path to the SDK root directory."
-    )
-    macos.add_argument(
         "--deployment-target", type=str, default=None, metavar="VERSION", help="Minimum macOS version to target for building Python C extensions."
     )
 
@@ -318,12 +252,6 @@ def add_android_options(parser: argparse._SubParsersAction, name: str) -> None:
 
     android = add_platform_subparser(parser, name)
 
-    android.add_argument(
-        "--android-home", type=UserPath, default=TOOLCHAIN_DIR, metavar="PATH", help="Path to the Android home directory."
-    )
-    android.add_argument(
-        "--android-sdk", type=UserPath, default=ANDROID_SDK, metavar="PATH", help="Path to the Android SDK."
-    )
     android.add_argument(
         "--android-ndk", type=UserPath, default=ANDROID_NDK, metavar="PATH", help="Path to the Android NDK."
     )
@@ -349,9 +277,6 @@ def add_ios_options(parser: argparse._SubParsersAction, name: str) -> None:
 
     ios.add_argument(
         "--sdk", type=str, default=None, metavar="SDK", help="Path to the iOS SDK."
-    )
-    ios.add_argument(
-        "--sdkroot", type=UserPath, default=None, metavar="PATH", help="Path to the SDK root directory."
     )
     ios.add_argument(
         "--deployment-target", type=str, default=None, metavar="VERSION", help="Minimum iOS version to target for building Python C extensions."
@@ -403,7 +328,7 @@ def create_parser() -> argparse.ArgumentParser:
         "--toolchain-dir", type=UserPath, default=TOOLCHAIN_DIR, metavar="PATH", help="Path to the toolchain directory."
     )
     parser.add_argument(
-        "--clean", action="store_true", help="Clean build artifacts before running tasks."
+        "--clean", action="store_true", help="Clean build artifacts before building. Only for the build command."
     )
     parser.add_argument(
         "-v", "--verbose", type=PositiveInt, default=0, help="Verbosity level for logging output. Higher values produce more detailed output."
@@ -442,6 +367,10 @@ def parse_args(argv: list[str] | None = None) -> BaseOption:
     platform = _get("platform")
     command = _get("command")
 
+    #: The other commands need the artifacts, or have none to remove.
+    if args.clean and command != ArgCommand.Build:
+        parser.error("--clean can only be used with the 'build' command")
+
     arch = EnumList.normalize(_pop("arch"), Arch.All)
 
     _update({ "platform": Platform(platform) })
@@ -449,23 +378,18 @@ def parse_args(argv: list[str] | None = None) -> BaseOption:
     _update({ "arch": arch })
 
     if platform == Platform.Windows:
-        platform_options = WindowsOption(_pop("windows_sdk"),
-                                         _pop("vswhere"))
+        platform_options = WindowsOption(_pop("vswhere"))
     elif platform == Platform.Linux:
         platform_options = LinuxOption(_pop("sysroot"))
     elif platform == Platform.macOS:
         platform_options = MacOSOption(_pop("sdk"),
-                                       _pop("sdkroot"),
                                        _pop("deployment_target"))
     elif platform == Platform.Android:
         platform_options = AndroidOption(_pop("android_ndk"),
-                                         _pop("android_sdk"),
-                                         _pop("android_home"),
                                          _pop("android_api"),
                                          _pop("emulator"))
     elif platform == Platform.iOS:
         platform_options = IOSOption(_pop("sdk"),
-                                     _pop("sdkroot"),
                                      _pop("deployment_target"),
                                      _pop("simulator"))
 
@@ -478,16 +402,10 @@ def parse_args(argv: list[str] | None = None) -> BaseOption:
 
     elif command == ArgCommand.Clean:
         cls = CleanOption
-    elif command == ArgCommand.Configure:
-        cls = ConfigureOption
     elif command == ArgCommand.Package:
         cls = PackageOption
     elif command == ArgCommand.Test:
         cls = TestOption
-    elif command == ArgCommand.CI:
-        cls = CIOption
-    elif command == ArgCommand.Env:
-        cls = EnvOption
 
     #: The other commands do not need a project.
     if command in (ArgCommand.Build, ArgCommand.Package, ArgCommand.Test):

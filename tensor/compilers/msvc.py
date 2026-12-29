@@ -43,20 +43,30 @@ def find_visual_studio(
     :param arch:
         The target architecture for which to find the Visual Studio installation.
     :param vswhere:
-        The `vswhere.exe` utility. If not provided, the default `WINDOWS_VSWHERE` will be used.
+        The `vswhere.exe` utility. If not provided, `WINDOWS_VSROOT` or the default
+        `WINDOWS_VSWHERE` will be used.
 
     :return:
         A tuple containing the Visual Studio root path, MSVC tools path, compiler path,
         and linker path. If Visual Studio or MSVC tools cannot be found, returns a tuple
         of None values.
+
+    :raise FileNotFoundError:
+        If the given `vswhere.exe` does not exist.
     """
 
-    if vswhere is None:
+    if vswhere is not None:
+        if not vswhere.exists():
+            raise FileNotFoundError(
+                "The vswhere executable '%s' does not exist." % (vswhere, )
+            )
+        vsroot = None
+    else:
         vswhere = WINDOWS_VSWHERE
-    if vswhere is None or not vswhere.exists():
-        return _INVALID_PATHS
+        if vswhere is None or not vswhere.exists():
+            return _INVALID_PATHS
+        vsroot = WINDOWS_VSROOT
 
-    vsroot = WINDOWS_VSROOT
     if vsroot is None:
         #: Use `vswhere.exe` to locate the latest Visual Studio installation.
         cmd = [str(vswhere),
@@ -112,53 +122,59 @@ def find_visual_studio(
 
 
 @functools.lru_cache(maxsize=4)
-def find_msvc_compiler(arch: Arch = Arch.x86_64) -> str | None:
+def find_msvc_compiler(arch: Arch = Arch.x86_64, vswhere: Path | None = None) -> str | None:
     """
     Finds the MSVC compiler executable for the given architecture.
 
     :param arch:
         The target architecture for which to find the MSVC compiler.
+    :param vswhere:
+        The `vswhere.exe` utility, passed to :func:`find_visual_studio`.
 
     :return:
         The path to the MSVC compiler executable as a string, 
         or None if not found.
     """
 
-    _, _, compiler, _ = find_visual_studio(arch)
+    _, _, compiler, _ = find_visual_studio(arch, vswhere)
     return str(compiler) if compiler and compiler.is_file() else None
 
 
 @functools.lru_cache(maxsize=4)
-def find_msvc_linker(arch: Arch = Arch.x86_64) -> str | None:
+def find_msvc_linker(arch: Arch = Arch.x86_64, vswhere: Path | None = None) -> str | None:
     """
     Finds the MSVC linker executable for the given architecture.
 
     :param arch:
         The target architecture for which to find the MSVC linker.
+    :param vswhere:
+        The `vswhere.exe` utility, passed to :func:`find_visual_studio`.
 
     :return:
         The path to the MSVC linker executable as a string, 
         or None if not found.
     """
 
-    _, _, _, linker = find_visual_studio(arch)
+    _, _, _, linker = find_visual_studio(arch, vswhere)
     return str(linker) if linker and linker.is_file() else None
 
 
 @functools.lru_cache(maxsize=4)
-def find_vcvarsall(arch: Arch = Arch.x86_64) -> str | None:
+def find_vcvarsall(arch: Arch = Arch.x86_64, vswhere: Path | None = None) -> str | None:
     """
     Finds the `vcvarsall.bat` script for the given architecture.
 
     :param arch:
         The target architecture for which to find the `vcvarsall.bat` script.
+    :param vswhere:
+        The `vswhere.exe` utility, passed to :func:`find_visual_studio`.
 
     :return:
         The path to the `vcvarsall.bat` script as a string, 
         or None if not found.
     """
 
-    vsroot, _, _, _ = find_visual_studio(arch)
+    vsroot, _, _, _ = find_visual_studio(arch, vswhere)
     if vsroot is None:
         return None
     vcvarsall = vsroot.joinpath("VC", "Auxiliary", "Build", "vcvarsall.bat")
@@ -166,20 +182,22 @@ def find_vcvarsall(arch: Arch = Arch.x86_64) -> str | None:
 
 
 @functools.lru_cache(maxsize=4)
-def get_vsvarsall_env(arch: Arch = Arch.x86_64) -> dict[str, str] | None:
+def get_vsvarsall_env(arch: Arch = Arch.x86_64, vswhere: Path | None = None) -> dict[str, str] | None:
     """
     Retrieves the environment variables set by the `vcvarsall.bat` script for 
     the given architecture.
     
     :param arch:
         The target architecture for which to retrieve the environment variables.
+    :param vswhere:
+        The `vswhere.exe` utility, passed to :func:`find_visual_studio`.
 
     :return:
         A dictionary containing the environment variables set by `vcvarsall.bat`,
         or None if the script cannot be found or executed.
     """
 
-    vcvarsall = find_vcvarsall(arch)
+    vcvarsall = find_vcvarsall(arch, vswhere)
     if vcvarsall is None:
         return None
 
@@ -205,22 +223,21 @@ class MSVCCompiler(CompilerBase):
     name = Compiler.msvc
 
     def __init__(self, arch, *args, **kwargs):
-        self._windows_sdk = kwargs.get("windows_sdk")
-        self._vswhere = kwargs.get("vswhere", WINDOWS_VSWHERE)
+        self._vswhere = kwargs.get("vswhere")
         super().__init__(arch, *args, **kwargs)
 
     @property
     def executable(self) -> str:
-        return find_msvc_compiler(self.arch)
+        return find_msvc_compiler(self.arch, self._vswhere)
 
     @property
     def linker(self) -> str:
-        return find_msvc_linker(self.arch)
+        return find_msvc_linker(self.arch, self._vswhere)
 
     if sys.platform == "win32":
         @property
         def env(self) -> dict[str, str] | None:
-            return get_vsvarsall_env(self.arch)
+            return get_vsvarsall_env(self.arch, self._vswhere)
 
     @property
     def object_suffix(self) -> str:

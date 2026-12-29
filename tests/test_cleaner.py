@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from support import PlatformTestCase, WINDOWS
+from tensor import __main__ as tensor
 from tensor.android.clean import clean_android
 from tensor.apple.clean import clean_apple
 from tensor.cli import parse_args
@@ -96,6 +97,36 @@ class CleanerTest(PlatformTestCase):
             script.unlink()
             self.assertRaisesRegex(FileNotFoundError, "clean script",
                                    self.clean, clean_windows, "Windows", "clean")
+
+    def test_build(self):
+        project = self.write("pyproject.toml", """
+            [project]
+            name = "pkg"
+            version = "1.0"
+            [tool.tensor]
+            package = "pkg"
+            [[tool.tensor.extensions]]
+            name = "pkg._core"
+            sources = ["core.c"]
+        """)
+        self.write("core.c")
+
+        def build(platform, *args):
+            steps = []
+            with (patch.object(tensor, "CPYTHON_DIR", self.root.joinpath("cpython")),
+                  patch.object(tensor, "clean", lambda options: steps.append("clean")),
+                  patch.object(tensor, "get_python_interpreter", lambda: steps.append("interpreter") or "python"),
+                  patch.object(tensor, f"build_{platform.lower()}", lambda options: steps.append("build"))):
+                tensor.build(parse_args(["-C", str(project), *args, platform, "build"]))
+            return steps
+
+        self.assertEqual(build("Linux"), ["interpreter", "build"])
+        # On Windows, cleaning removes the interpreter, so it must come first
+        self.assertEqual(build("Linux", "--clean"), ["clean", "interpreter", "build"])
+        # The clean script of Windows is a part of CPython
+        self.assertEqual(build("Windows", "--clean"), ["interpreter", "build"])
+        self.write("cpython/PCbuild/build.bat")
+        self.assertEqual(build("Windows", "--clean"), ["clean", "interpreter", "build"])
 
     def test_other_files(self):
         others = [self.write(name) for name in (

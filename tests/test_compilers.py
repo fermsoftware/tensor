@@ -8,6 +8,8 @@ from unittest.mock import patch
 
 from support import ProjectTestCase, WINDOWS
 from tensor.compilers import get_compiler, parse_defines, parse_undefines
+from tensor.compilers.msvc import find_msvc_compiler, find_msvc_linker
+from tensor.linux.build import setup_linux_env
 from tensor.models import Arch, CompileConfig, LinkConfig, Platform
 
 
@@ -119,6 +121,25 @@ class CompilersTest(ProjectTestCase):
                     self.assertEqual(flags(platform, optimize="Osize"), ["-Os"])
                     self.assertEqual(flags(platform, optimize="Ofast"), ["-Ofast"])
 
+    def test_sysroot(self):
+        gcc = compiler(Platform.Linux, sysroot=Path("/my root"))
+        flag = f"--sysroot={Path('/my root')}"
+        self.assertIn(flag, gcc.compile_command("a.c", Path("a.o"), config()))
+        self.assertIn(flag, gcc.link_command(["a.o"], "a.so", config(LinkConfig)))
+
+        gcc = compiler(Platform.Linux, sysroot=None)
+        command = gcc.compile_command("a.c", Path("a.o"), config()) + gcc.link_command([], "a.so", config(LinkConfig))
+        self.assertNotIn("--sysroot", " ".join(command))
+
+        # CPython is built with the same one
+        with (patch("tensor.linux.build.run_command") as run, patch("tensor.linux.build.is_native", return_value=True),
+              patch("tensor.linux.build.logger")):
+            run.return_value.stdout = "export CC='gcc'\n"
+            setup_linux_env("host", Path("/my root"))
+            self.assertIn(f"; SYSROOT='{Path('/my root')}'; . ", run.call_args.args[0])
+            setup_linux_env("host")
+            self.assertNotIn("SYSROOT", run.call_args.args[0])
+
     def test_link_command(self):
         options = config(LinkConfig, library_dirs=["a"], libraries=["m", "z"])
         for platform in (Platform.Linux, Platform.Android, Platform.macOS, Platform.iOS):
@@ -161,6 +182,25 @@ class CompilersTest(ProjectTestCase):
             # MSVC has no /O3 or /Os level
             self.assertIn("/O2", cc.compile_flags(config(optimize="O3")))
             self.assertIn("/O1", cc.compile_flags(config(optimize="Osize")))
+
+    def test_vswhere(self):
+        for name in ("cl.exe", "link.exe"):
+            self.write(f"vs/VC/Tools/MSVC/14.40.1/bin/Hostx64/arm64/{name}")
+        tools = self.root.joinpath("vs/VC/Tools/MSVC/14.40.1/bin/Hostx64/arm64")
+        vswhere = self.write("vswhere.exe")
+
+        # It is used even in a Visual Studio prompt, which sets the directory
+        with (patch("tensor.compilers.msvc.WINDOWS_VSROOT", self.root.joinpath("other")),
+              patch("tensor.compilers.msvc.subprocess.check_output") as run):
+            run.return_value = str(self.root.joinpath("vs")).encode()
+            cc = compiler(Platform.Windows, vswhere=vswhere)
+            self.assertEqual(cc.executable, str(tools.joinpath("cl.exe")))
+            self.assertEqual(cc.linker, str(tools.joinpath("link.exe")))
+            self.assertEqual(run.call_args.args[0][0], str(vswhere))
+
+        missing = self.root.joinpath("missing.exe")
+        for find in (find_msvc_compiler, find_msvc_linker):
+            self.assertRaisesRegex(FileNotFoundError, "missing.exe", find, Arch.arm64, missing)
 
     def test_read_dependencies(self):
         def read(platform, content):

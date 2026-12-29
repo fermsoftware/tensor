@@ -50,7 +50,7 @@ class ParserTest(ProjectTestCase):
 
     def test_command(self):
         for platform in ("Windows", "Linux", "macOS", "Android", "iOS"):
-            for command in ("build", "clean", "configure", "package"):
+            for command in ("build", "clean", "package", "test"):
                 with self.subTest(platform=platform, command=command):
                     options = self.parse(platform, command)
                     self.assertEqual(options.platform, Platform(platform))
@@ -64,6 +64,7 @@ class ParserTest(ProjectTestCase):
     def test_global(self):
         options = self.parse("Linux", "clean")
         self.assertEqual(options.verbose, 0)
+        self.assertFalse(options.clean)
 
         options = self.parse("-v", "2", "--cross-build-dir", "a", "--cache-dir", "b", "--toolchain-dir", "c",
                              "Linux", "clean")
@@ -71,6 +72,11 @@ class ParserTest(ProjectTestCase):
         self.assertEqual(options.cross_build_dir, UserPath("a"))
         self.assertEqual(options.cache_dir, UserPath("b"))
         self.assertEqual(options.toolchain_dir, UserPath("c"))
+
+        self.assertTrue(self.parse("--clean", "Linux", "build").clean)
+        # They would remove what the command needs
+        for command in ("clean", "package", "test"):
+            self.assertError("--clean can only be used with the 'build' command", "--clean", "Linux", command)
 
         self.assertError("--verbose: invalid", "-v", "-1", "Linux", "clean")
         self.assertError("--verbose: invalid", "-v", "a", "Linux", "clean")
@@ -173,7 +179,6 @@ class ParserTest(ProjectTestCase):
             return self.parse(*args, "clean").platform_options
 
         path = UserPath("a")
-        self.assertEqual(options("Windows", "--windows-sdk", "a").windows_sdk, path)
         self.assertEqual(options("Windows", "--vswhere", "a").vswhere, path)
         self.assertEqual(options("Linux", "--sysroot", "a").sysroot, path)
 
@@ -181,7 +186,6 @@ class ParserTest(ProjectTestCase):
             with self.subTest(platform=platform):
                 self.assertIsNone(options(platform).deployment_target)
                 self.assertEqual(options(platform, "--deployment-target", "15.0").deployment_target, "15.0")
-                self.assertEqual(options(platform, "--sdkroot", "a").sdkroot, path)
         self.assertEqual(options("macOS", "--sdk", "a").sdk, path)
         self.assertEqual(options("iOS", "--sdk", "a").sdk, "a")
         self.assertFalse(options("iOS").simulator)
@@ -189,11 +193,7 @@ class ParserTest(ProjectTestCase):
 
         self.assertEqual(options("Android").android_api, 24)
         self.assertFalse(options("Android").emulator)
-        # Each path in its own field
-        android = options("Android", "--android-home", "home", "--android-sdk", "sdk", "--android-ndk", "ndk",
-                          "--android-api", "30", "--emulator")
-        self.assertEqual(android.android_home, UserPath("home"))
-        self.assertEqual(android.android_sdk, UserPath("sdk"))
+        android = options("Android", "--android-ndk", "ndk", "--android-api", "30", "--emulator")
         self.assertEqual(android.android_ndk, UserPath("ndk"))
         self.assertEqual(android.android_api, 30)
         self.assertTrue(android.emulator)

@@ -170,7 +170,7 @@ The following options are available globally and can be used with any platform o
 | `--cross-build-dir PATH`   | Path to the cross-build directory (not for Windows) |
 | `--cache-dir       PATH`   | Path to the cache directory                         |
 | `--toolchain-dir   PATH`   | Path to the toolchain directory                     |
-| `--clean`                  | Clean build artifacts before running tasks          |
+| `--clean`                  | Clean build artifacts first (only for `build`)      |
 | `-v`, `--verbose     N`    | Set the logging verbosity level                     |
 
 #### Platforms
@@ -193,16 +193,11 @@ The following commands are available:
 | --------- | ------------------------------------------------------------------ |
 | build     | Build Python C extensions                                          |
 | clean     | Clean build artifacts                                              |
-| configure | Configure the build environment                                    |
 | package   | Create a distribution package                                      |
 | test      | Check that the built Python C extensions can be imported           |
-| ci        | Run continuous integration tasks for the built Python C extensions |
-| env       | Set up the environment for building Python C extensions            |
 
 > [!WARNING]
-> - The `configure`, `ci` and `env` commands do not work yet.
-> - The `test` command is not available for Android.
-> - These options have no effect yet: `--clean`, `--windows-sdk`, `--vswhere`, `--sysroot` and `--sdkroot`.
+> The `test` command is not available for Android.
 
 #### Platform Options
 
@@ -212,7 +207,6 @@ The following options are available for specific platforms:
 
 | Option               | Description                      |
 | -------------------- | -------------------------------- |
-| `--windows-sdk PATH` | Path to the Windows SDK          |
 | `--vswhere     PATH` | Path to the `vswhere` executable |
 
 **Linux**
@@ -221,12 +215,14 @@ The following options are available for specific platforms:
 | ---------------- | ------------------------------- |
 | `--sysroot PATH` | Path to the `sysroot` directory |
 
+> [!NOTE]
+> CPython is not built again when `--sysroot` changes. Add `--clean` to rebuild it.
+
 **macOS**
 
 | Option                        | Description                     |
 | ----------------------------- | ------------------------------- |
 | `--sdk               SDK`     | Path to the macOS SDK           |
-| `--sdkroot           PATH`    | Path to the SDK root directory  |
 | `--deployment-target VERSION` | Minimum supported macOS version |
 
 **Android**
@@ -240,7 +236,6 @@ The following options are available for specific platforms:
 | Option                        | Description                    |
 | ----------------------------- | ------------------------------ |
 | `--sdk               SDK`     | Path to the iOS SDK            |
-| `--sdkroot           PATH`    | Path to the SDK root directory |
 | `--deployment-target VERSION` | Minimum supported iOS version  |
 | `--simulator`                 | Build for the iOS simulator    |
 
@@ -285,14 +280,6 @@ The following options are available for the `clean` command:
 > [!NOTE]
 > `clean` also deletes the CPython build of the target, so the next build takes a long time again.
 
-##### Configure Options
-
-The following options are available for the `configure` command:
-
-| Option              | Description                       |
-| ------------------- | --------------------------------- |
-| `-a`, `--arch ARCH` | Target architectures to configure |
-
 ##### Package Options
 
 The following options are available for the `package` command:
@@ -317,22 +304,6 @@ The following options are available for the `test` command:
 | Option              | Description                                             |
 | ------------------- | ------------------------------------------------------- |
 | `-a`, `--arch ARCH` | Target architecture to test. It must match this machine |
-
-##### CI Options
-
-The following options are available for the `ci` command:
-
-| Option              | Description                       |
-| ------------------- | --------------------------------- |
-| `-a`, `--arch ARCH` | Target architectures for CI tasks |
-
-##### Environment Options
-
-The following options are available for the `env` command:
-
-| Option              | Description                    |
-| ------------------- | ------------------------------ |
-| `-a`, `--arch ARCH` | Target architectures to set up |
 
 > [!NOTE]
 > The `--arch` option is available for all commands. If it is not specified, `test` uses the architecture 

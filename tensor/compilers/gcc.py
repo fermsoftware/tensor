@@ -7,6 +7,10 @@ from .base import CompilerBase
 class GCCCompiler(CompilerBase):
     name = Compiler.gcc
 
+    def __init__(self, arch: Arch, *args, **kwargs):
+        self._sysroot = kwargs.get("sysroot")
+        super().__init__(arch, *args, **kwargs)
+
     @property
     def executable(self) -> str:
         if self.arch == Arch.x86:
@@ -34,7 +38,12 @@ class GCCCompiler(CompilerBase):
             flags.append("-g")
         if config.options.perf:
             flags.append("-fno-omit-frame-pointer")
+        if self._sysroot:
+            flags.append(f"--sysroot={self._sysroot}")
         return flags
 
     def link_flags(self, config: LinkConfig) -> list[str]:
-        return ["-shared"]
+        flags = ["-shared"]
+        if self._sysroot:
+            flags.append(f"--sysroot={self._sysroot}")
+        return flags

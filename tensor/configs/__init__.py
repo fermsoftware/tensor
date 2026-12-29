@@ -1,7 +1,6 @@
 
 from .android import (
     ANDROID_API,
-    ANDROID_SDK,
     ANDROID_NDK,
     ANDROID_HOSTS, 
     ANDROID_ABIS,

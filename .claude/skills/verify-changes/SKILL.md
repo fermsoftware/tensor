@@ -25,9 +25,8 @@ It imports the package and parses every platform and command pair, working in a 
 
 | Result | Meaning |
 |---|---|
-| 10 failures, all `ci` or `env` | Known bugs; your change broke nothing here |
-| Any other failure | New; investigate it |
-| 0 failures | Expected only once `ci` and `env` are fixed |
+| 0 failures | Expected |
+| Any failure | New; investigate it |
 
 To see how specific arguments are parsed, append them:
 
