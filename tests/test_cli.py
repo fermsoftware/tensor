@@ -195,8 +195,9 @@ class ParserTest(ProjectTestCase):
             with self.subTest(platform=platform):
                 self.assertIsNone(options(platform).deployment_target)
                 self.assertEqual(options(platform, "--deployment-target", "15.0").deployment_target, "15.0")
-        self.assertEqual(options("macOS", "--sdk", "a").sdk, path)
-        self.assertEqual(options("iOS", "--sdk", "a").sdk, "a")
+                self.assertIsNone(options(platform).sdk)
+                # Absolute, because CPython is built in another directory
+                self.assertEqual(options(platform, "--sdk", "a").sdk, path)
         self.assertFalse(options("iOS").simulator)
         self.assertTrue(options("iOS", "--simulator").simulator)
 

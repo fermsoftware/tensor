@@ -6,6 +6,7 @@ project_root="$(pwd)"
 : "${HOST:?}"      # GNU target triplet
 
 # You may also override the following:
+: "${APPLE_SDK_PATH:=}"  # Path to the Apple SDK, instead of the one from xcrun
 : "${APPLE_SDK_VERSION:=}"
 : "${APPLE_DEPLOYMENT_TARGET:=}"
 : "${PREFIX:=}"
@@ -47,14 +48,19 @@ case "$PLATFORM" in
         ;;
 esac
 
-# Resolve the Apple SDK path using xcrun.
-sdk_path="$(xcrun --sdk "$sdk_name" --show-sdk-path)" || fail "Failed to locate the $sdk_name SDK"
+if [ -n "$APPLE_SDK_PATH" ]; then
+    [ -d "$APPLE_SDK_PATH" ] || fail "The SDK '$APPLE_SDK_PATH' does not exist"
+    sdk_path="$APPLE_SDK_PATH"
+else
+    # Resolve the Apple SDK path using xcrun.
+    sdk_path="$(xcrun --sdk "$sdk_name" --show-sdk-path)" || fail "Failed to locate the $sdk_name SDK"
 
-# Resolve the Apple SDK version if it was not explicitly specified.
-if [ -z "$APPLE_SDK_VERSION" ]; then
-    sdk_version="$(xcrun --sdk "$sdk_name" --show-sdk-version)" || fail "Failed to determine the $sdk_name SDK version"
+    # Resolve the Apple SDK version if it was not explicitly specified.
+    if [ -z "$APPLE_SDK_VERSION" ]; then
+        sdk_version="$(xcrun --sdk "$sdk_name" --show-sdk-version)" || fail "Failed to determine the $sdk_name SDK version"
 
-    export APPLE_SDK_VERSION="$sdk_version"
+        export APPLE_SDK_VERSION="$sdk_version"
+    fi
 fi
 
 # Set the deployment target variable for the selected Apple platform.

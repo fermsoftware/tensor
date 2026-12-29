@@ -1,13 +1,15 @@
 """ Tests for the commands given to the compilers (compilers/). """
 
+import os
 import unittest
 
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import DEFAULT, patch
 
 from support import ProjectTestCase, WINDOWS
 from tensor.android.build import build_android, setup_android_env
+from tensor.apple.build import build_apple, setup_apple_env
 from tensor.cli import parse_args
 from tensor.compilers import get_compiler, parse_defines, parse_undefines
 from tensor.compilers.msvc import find_msvc_compiler, find_msvc_linker
@@ -16,6 +18,19 @@ from tensor.models import Arch, CompileConfig, LinkConfig, Platform
 
 
 NDK = Path("/ndk")
+
+PROJECT = """
+[project]
+name = "a"
+version = "1"
+
+[tool.tensor]
+package = "a"
+
+[[tool.tensor.extensions]]
+name = "a._core"
+sources = ["a.c"]
+"""
 
 
 def config(cls=CompileConfig, optimize=None, debug=False, perf=False, **kwargs):
@@ -87,6 +102,44 @@ class CompilersTest(ProjectTestCase):
         self.assertEqual(sdk(Platform.macOS), ["xcrun", "--sdk", "macosx", "--show-sdk-path"])
         self.assertEqual(sdk(Platform.iOS), ["xcrun", "--sdk", "iphoneos", "--show-sdk-path"])
         self.assertEqual(sdk(Platform.iOS, simulator=True), ["xcrun", "--sdk", "iphonesimulator", "--show-sdk-path"])
+
+    @unittest.skipIf(WINDOWS, "The script needs a POSIX shell")
+    def test_apple_env(self):
+        self.write("bin/xcrun", '#!/bin/sh\necho "/default/$2"\n').chmod(0o755)
+        sdk = self.root / "sdk"
+        sdk.mkdir()
+
+        def env(platform, host, sdk=None):
+            path = f"{self.root / 'bin'}:{os.environ['PATH']}"
+            with patch("tensor.apple.build.logger"), patch.dict(os.environ, PATH=path):
+                return setup_apple_env(platform, host, self.root, sdk=sdk)
+
+        for platform, host, name in ((Platform.macOS, "arm64-apple-darwin", "macosx"),
+                                     (Platform.iOS, "arm64-apple-ios13.0", "iphoneos"),
+                                     (Platform.iOS, "arm64-apple-ios13.0-simulator", "iphonesimulator")):
+            with self.subTest(host=host):
+                self.assertEqual(env(platform, host)["SDKROOT"], f"/default/{name}")
+                custom = env(platform, host, sdk)
+                self.assertEqual(custom["SDKROOT"], str(sdk))
+                for flags in ("CFLAGS", "CXXFLAGS", "LDFLAGS"):
+                    self.assertIn(f"-isysroot {sdk}", custom[flags])
+                self.assertRaisesRegex(RuntimeError, "environment", env, platform, host, Path("/missing"))
+
+    def test_apple_build_sdk(self):
+        project = self.write("pyproject.toml", PROJECT)
+        self.write("a.c")
+
+        def sdk(*args):
+            names = ("logger", "PythonConfig", "Manifest", "get_platform", "write_manifest", "download_dependencies",
+                     "setup_apple_env", "configure_apple", "make_apple", "build_target")
+            with patch.multiple("tensor.apple.build", **dict.fromkeys(names, DEFAULT)) as mocks:
+                build_apple(parse_args(["-C", str(project), *args, "build", "--arch", "arm64"]))
+                return mocks["setup_apple_env"].call_args.kwargs["sdk"]
+
+        for platform in ("macOS", "iOS"):
+            with self.subTest(platform=platform):
+                self.assertIsNone(sdk(platform))
+                self.assertEqual(sdk(platform, "--sdk", str(self.root)), self.root)
 
     def test_compile_command(self):
         options = config(include_dirs=["a", "b"], define_macros=[("A", None), ("B", "1"), ("C", "")],
@@ -161,9 +214,7 @@ class CompilersTest(ProjectTestCase):
                 setup_android_env("aarch64-linux-android", 24, Path("/missing"), Path("/my tools"))
 
     def test_android_downloads(self):
-        project = self.write("pyproject.toml", '[project]\nname = "a"\nversion = "1"\n'
-                                               '[tool.tensor]\npackage = "a"\n'
-                                               '[[tool.tensor.extensions]]\nname = "a._core"\nsources = ["a.c"]\n')
+        project = self.write("pyproject.toml", PROJECT)
         self.write("a.c")
         tools = self.root / "tools"
 

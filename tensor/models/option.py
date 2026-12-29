@@ -41,12 +41,12 @@ class LinuxOption:
 class MacOSOption:
     """
     A :class:`MacOSOption` object represents the configuration for building
-    extensions on macOS, including the SDK identifier and the minimum
+    extensions on macOS, including the path to the SDK and the minimum
     deployment target.
     """
 
-    #: macOS SDK identifier.
-    sdk: str | None
+    #: Path to the macOS SDK.
+    sdk: UserPath | None
 
     #: Minimum macOS deployment target.
     deployment_target: str | None
@@ -74,12 +74,12 @@ class AndroidOption:
 class IOSOption:
     """
     A :class:`IOSOption` object represents the configuration for building
-    extensions on iOS, including the SDK identifier and the minimum
+    extensions on iOS, including the path to the SDK and the minimum
     deployment target.
     """
 
-    #: iOS SDK identifier.
-    sdk: str | None
+    #: Path to the iOS SDK.
+    sdk: UserPath | None
 
     #: Minimum iOS deployment target.
     deployment_target: str | None

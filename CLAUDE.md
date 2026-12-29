@@ -81,6 +81,4 @@ To add a platform, change:
 
 ## Known bugs
 
-Checked 2026-12-29. Remove each one when it is fixed.
-
-- `--sdk` is ignored when building CPython for macOS and iOS: `setup-apple-env.sh` always asks `xcrun`.
+None on 2026-12-29. List new ones here, and remove each one when it is fixed.
