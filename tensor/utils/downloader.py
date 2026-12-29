@@ -177,6 +177,17 @@ def download_httpx(url: str, dest: Path, *, timeout: int = 30, chunk_size: int =
                             part.unlink(missing_ok=True)
 
                             total = int(response.headers.get("Content-Length", "0"))
+                        elif response.status_code == 416:
+                            #: Nothing comes after the .part file, so it is complete
+                            #: if it has the size of the whole file.
+                            if response.headers.get("Content-Range") == f"bytes */{current}":
+                                part.replace(dest)
+                                return dest
+
+                            part.unlink()
+                            raise IOError(
+                                "The incomplete file '%s' does not belong to %s" % (part, url)
+                            )
                         else:
                             response.raise_for_status()
                     else:
@@ -187,10 +198,6 @@ def download_httpx(url: str, dest: Path, *, timeout: int = 30, chunk_size: int =
                         response.raise_for_status()
 
                         total = int(response.headers.get("Content-Length", "0"))
-
-                    if total and part.exists() and part.stat().st_size == total:
-                        part.replace(dest)
-                        return
 
                     #: Determine the mode for writing to the .part file 
                     #: based on whether we are resuming or starting over.
