@@ -84,7 +84,7 @@ class PackerTest(ProjectTestCase):
 
         with zipfile.ZipFile(self.pack(PackageFormat.Zip)) as archive:
             self.assertEqual(sorted(archive.namelist()), expected)
-        with tarfile.open(self.pack(PackageFormat.Tar)) as archive:
+        with tarfile.open(self.pack(PackageFormat.Tar), "r:gz") as archive:
             self.assertEqual(sorted(archive.getnames()), expected)
         with zipfile.ZipFile(self.pack(PackageFormat.Wheel)) as archive:
             self.assertEqual(sorted(archive.namelist()), [

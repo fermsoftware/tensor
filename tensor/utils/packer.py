@@ -191,7 +191,7 @@ class Packer:
     def _tarball(self) -> None:
         """Write the package as a Tarball file."""
 
-        with TarFile(self.package_dest, "w") as tar:
+        with TarFile.open(self.package_dest, "w:gz") as tar:
             self._write(tar)
 
     def pack(self) -> None:
