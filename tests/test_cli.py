@@ -202,15 +202,13 @@ class ParserTest(ProjectTestCase):
         self.assertTrue(options("iOS", "--simulator").simulator)
 
         self.assertEqual(options("Android").android_api, 24)
-        self.assertFalse(options("Android").emulator)
-        android = options("Android", "--android-ndk", "ndk", "--android-api", "30", "--emulator")
+        android = options("Android", "--android-ndk", "ndk", "--android-api", "30")
         self.assertEqual(android.android_ndk, UserPath("ndk"))
         self.assertEqual(android.android_api, 30)
         # The NDK is downloaded to the toolchain directory
         self.assertEqual(options("Android").android_ndk, ANDROID_NDK)
         self.assertEqual(options("--toolchain-dir", "a", "Android").android_ndk, path / ANDROID_NDK.name)
         self.assertEqual(options("--toolchain-dir", "a", "Android", "--android-ndk", "ndk").android_ndk, UserPath("ndk"))
-        self.assertTrue(android.emulator)
 
         # They belong to one platform, and come before the command
         self.assertError("unrecognized arguments|invalid choice", "Linux", "--simulator", "clean")

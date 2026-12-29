@@ -66,9 +66,6 @@ class AndroidOption:
     #: Android API level to target.
     android_api: PositiveInt
 
-    #: Whether to build for the Android emulator.
-    emulator: bool
-
 
 @dataclass(slots=True)
 class IOSOption:
