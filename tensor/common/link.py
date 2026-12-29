@@ -58,6 +58,12 @@ def link_extension(platform: PlatformBase, extension: Extension, objects: list[P
     #: extension module.
     ensure_dir(pkg_path)
 
+    #: A module built for another ABI would be packaged too, and Python could
+    #: import it instead of this one.
+    for other in pkg_path.glob(f"{name}.*"):
+        if other.suffix in (".pyd", ".so") and other.name != ext_name:
+            remove_file(other)
+
     env = config.env if sys.platform == "win32" else None
     cmd = compiler.link_command(objects, ext_output_path, config)
 

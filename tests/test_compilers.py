@@ -236,7 +236,7 @@ class CompilersTest(ProjectTestCase):
             with self.subTest(platform=platform):
                 cc = compiler(platform)
                 self.assertEqual(cc.link_command(["a.o", "b.o"], "a.so", options), [
-                    cc.executable, *cc.link_flags(options), "-La", "-lm", "-lz", "a.o", "b.o", "-o", "a.so"])
+                    cc.executable, *cc.link_flags(options), "a.o", "b.o", "-La", "-lm", "-lz", "-o", "a.so"])
                 self.assertIn("-shared", cc.link_flags(options))
         # Devices with 16 KB pages do not load a module that is aligned to 4 KB
         self.assertIn("-Wl,-z,max-page-size=16384", compiler(Platform.Android).link_flags(options))
