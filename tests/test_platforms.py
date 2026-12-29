@@ -83,6 +83,17 @@ class PlatformsTest(PlatformTestCase):
                          "cp313-abi3-ios_15_4_arm64_iphoneos")
         self.assertEqual(tag(Platform.iOS, Arch.x86_64, simulator=True), "cp313-abi3-ios_13_0_x86_64_iphonesimulator")
 
+    @unittest.skipUnless(WINDOWS, "Other systems have another layout")
+    def test_include_dir_windows(self):
+        def include_dirs(arch):
+            return self.platform(Platform.Windows, arch).python_include_dir(self.cross_build_dir)
+
+        # CPython 3.13 has `pyconfig.h` in the directory of the architecture
+        with patch("tensor.platforms.base._win_include_dirs", return_value=["Include", "PC"]):
+            self.assertEqual(include_dirs(Arch.x86), ["Include", "PC", str(self.cross_build_dir / "win32")])
+            self.assertEqual(include_dirs(Arch.x86_64), ["Include", "PC", str(self.cross_build_dir / "amd64")])
+            self.assertEqual(include_dirs(Arch.arm64), ["Include", "PC", str(self.cross_build_dir / "arm64")])
+
     @unittest.skipUnless(WINDOWS, "The suffix comes from the Windows interpreter")
     def test_abi_tag_windows(self):
         def suffix(arch, **kwargs):

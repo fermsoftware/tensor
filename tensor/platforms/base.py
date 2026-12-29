@@ -99,7 +99,8 @@ class PlatformBase(ABC):
 
     def python_include_dir(self, build_dir: Path = CROSS_BUILD_DIR) -> list[str]:
         if sys.platform == "win32":
-            return _win_include_dirs(build_dir)
+            #: CPython 3.13 writes `pyconfig.h` next to the interpreter.
+            return [*_win_include_dirs(build_dir), self.python_library_dir(build_dir)]
         if sys.platform == "darwin" and self.name == Platform.iOS:
             # iOS uses a framework-specific Python layout.
             #   <BUILD_DIR>/Platforms/Apple/iOS/Frameworks/<HOST_ALIAS>/include
