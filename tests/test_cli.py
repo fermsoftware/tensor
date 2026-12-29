@@ -8,6 +8,7 @@ from pathlib import Path
 
 from support import ProjectTestCase
 from tensor.cli import parse_args
+from tensor.configs import ANDROID_NDK
 from tensor.models import (
     Arch,
     ArgCommand,
@@ -204,6 +205,10 @@ class ParserTest(ProjectTestCase):
         android = options("Android", "--android-ndk", "ndk", "--android-api", "30", "--emulator")
         self.assertEqual(android.android_ndk, UserPath("ndk"))
         self.assertEqual(android.android_api, 30)
+        # The NDK is downloaded to the toolchain directory
+        self.assertEqual(options("Android").android_ndk, ANDROID_NDK)
+        self.assertEqual(options("--toolchain-dir", "a", "Android").android_ndk, path / ANDROID_NDK.name)
+        self.assertEqual(options("--toolchain-dir", "a", "Android", "--android-ndk", "ndk").android_ndk, UserPath("ndk"))
         self.assertTrue(android.emulator)
 
         # They belong to one platform, and come before the command

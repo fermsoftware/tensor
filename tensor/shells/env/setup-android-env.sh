@@ -1,21 +1,12 @@
 # This script was slightly modified from the original:
 #   https://github.com/python/cpython/blob/main/Platforms/Android/android-env.sh
 
-# This script must be sourced from the project root.
-project_root="$(pwd)"
-
-# The directory where toolchains are stored.
-toolchains_dir="$project_root/.toolchains"
-
-# Set up the Android toolchain environment variables.
-android_home="$toolchains_dir/cmdline-tools"
-ndk="$toolchains_dir/ndk-tools"
-
-export ANDROID_HOME="$android_home"
-export ANDROID_NDK="$ndk"
-
 # This script must be sourced with the following variables already set:
 : "${HOST:?}"  # GNU target triplet
+: "${ANDROID_HOME:?}"  # Path to the Android command-line tools
+: "${ANDROID_NDK:?}"  # Path to the Android NDK
+
+export ANDROID_HOME ANDROID_NDK
 
 # You may also override the following:
 : "${ANDROID_API_LEVEL:=24}"  # Minimum Android API level the build will run on
@@ -40,8 +31,8 @@ fi
 
 
 # These variables are based on BuildSystemMaintainers.md above, and
-# $ndk/build/cmake/android.toolchain.cmake.
-toolchain=$(echo "$ndk"/toolchains/llvm/prebuilt/*)
+# $ANDROID_NDK/build/cmake/android.toolchain.cmake.
+toolchain=$(echo "$ANDROID_NDK"/toolchains/llvm/prebuilt/*)
 export AR="$toolchain/bin/llvm-ar"
 export AS="$toolchain/bin/llvm-as"
 export CC="$toolchain/bin/${clang_triplet}${ANDROID_API_LEVEL}-clang"

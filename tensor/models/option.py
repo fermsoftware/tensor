@@ -61,7 +61,7 @@ class AndroidOption:
     """
 
     #: Path to the Android NDK.
-    android_ndk: UserPath | None
+    android_ndk: UserPath
 
     #: Android API level to target.
     android_api: PositiveInt

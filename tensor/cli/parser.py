@@ -1,6 +1,8 @@
 
 import argparse
 
+from pathlib import Path
+
 from ..models import (
     BaseOption,
     BuildOption,
@@ -251,7 +253,7 @@ def add_android_options(parser: argparse._SubParsersAction, name: str) -> None:
     android = add_platform_subparser(parser, name)
 
     android.add_argument(
-        "--android-ndk", type=UserPath, default=ANDROID_NDK, metavar="PATH", help="Path to the Android NDK."
+        "--android-ndk", type=UserPath, default=None, metavar="PATH", help="Path to the Android NDK. It is downloaded if omitted."
     )
     android.add_argument(
         "--android-api", type=PositiveInt, default=ANDROID_API, metavar="API", help="Android API level to target."
@@ -384,7 +386,8 @@ def parse_args(argv: list[str] | None = None) -> BaseOption:
         platform_options = MacOSOption(_pop("sdk"),
                                        _pop("deployment_target"))
     elif platform == Platform.Android:
-        platform_options = AndroidOption(_pop("android_ndk"),
+        #: Without a path, the NDK is downloaded to the toolchain directory.
+        platform_options = AndroidOption(_pop("android_ndk") or Path(args.toolchain_dir, ANDROID_NDK.name),
                                          _pop("android_api"),
                                          _pop("emulator"))
     elif platform == Platform.iOS:

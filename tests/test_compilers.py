@@ -7,6 +7,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from support import ProjectTestCase, WINDOWS
+from tensor.android.build import build_android, setup_android_env
+from tensor.cli import parse_args
 from tensor.compilers import get_compiler, parse_defines, parse_undefines
 from tensor.compilers.msvc import find_msvc_compiler, find_msvc_linker
 from tensor.linux.build import setup_linux_env
@@ -139,6 +141,43 @@ class CompilersTest(ProjectTestCase):
             self.assertIn(f"; SYSROOT='{Path('/my root')}'; . ", run.call_args.args[0])
             setup_linux_env("host")
             self.assertNotIn("SYSROOT", run.call_args.args[0])
+
+    @unittest.skipIf(WINDOWS, "The script needs a POSIX shell")
+    def test_android_env(self):
+        ndk = self.root / "my ndk"
+        tools = ndk / "toolchains/llvm/prebuilt/linux-x86_64/bin"
+        for name in ("llvm-ar", "llvm-as", "ld", "llvm-nm", "llvm-ranlib", "llvm-readelf", "llvm-strip",
+                     "aarch64-linux-android24-clang", "aarch64-linux-android24-clang++"):
+            self.write(tools / name)
+
+        with patch("tensor.android.build.logger"):
+            env = setup_android_env("aarch64-linux-android", 24, ndk, Path("/my tools"))
+            self.assertEqual(env["ANDROID_NDK"], str(ndk))
+            self.assertEqual(env["ANDROID_HOME"], "/my tools/cmdline-tools")
+            # CPython and the extensions are built with the same compiler
+            self.assertEqual(env["CC"], compiler(Platform.Android, android_ndk=ndk).executable)
+
+            with self.assertRaisesRegex(RuntimeError, "Android environment"):
+                setup_android_env("aarch64-linux-android", 24, Path("/missing"), Path("/my tools"))
+
+    def test_android_downloads(self):
+        project = self.write("pyproject.toml", '[project]\nname = "a"\nversion = "1"\n'
+                                               '[tool.tensor]\npackage = "a"\n'
+                                               '[[tool.tensor.extensions]]\nname = "a._core"\nsources = ["a.c"]\n')
+        self.write("a.c")
+        tools = self.root / "tools"
+
+        def downloads(*args):
+            with (patch("tensor.android.build.download_httpx"), patch("tensor.android.build.logger"),
+                  patch("tensor.android.build.PythonConfig"), patch("tensor.android.build.Manifest"),
+                  patch("tensor.android.build.get_archs", return_value=()),
+                  patch("tensor.android.build.extract_archive") as extract):
+                build_android(parse_args(["-C", str(project), "--toolchain-dir", str(tools), "Android", *args, "build"]))
+                return [call.args[1] for call in extract.call_args_list]
+
+        self.assertEqual(downloads(), [tools / "cmdline-tools", tools / "ndk-tools"])
+        # The NDK of the user is not replaced or downloaded again
+        self.assertEqual(downloads("--android-ndk", "ndk"), [tools / "cmdline-tools"])
 
     def test_link_command(self):
         options = config(LinkConfig, library_dirs=["a"], libraries=["m", "z"])
