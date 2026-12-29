@@ -75,10 +75,6 @@ To add a platform, change:
 - **`options.arch`:** it is `Arch.All` or a tuple, never a single `Arch`.
 - **`Manifest()`:** instances share their nested default dicts.
 
-## Work left before release
-
-- Publish `tensor-cext` to PyPI before the README becomes public, because the README already says `pip install tensor-cext`. The name was free on 2026-12-29; `tensor` belongs to another project.
-
 ## Known bugs
 
 None on 2026-12-29. List new ones here, and remove each one when it is fixed.
