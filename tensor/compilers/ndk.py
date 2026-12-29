@@ -1,6 +1,6 @@
 
 from ..models import Arch, Compiler, CompileConfig, LinkConfig
-from ..configs import TOOLCHAIN_DIR, ANDROID_API, ANDROID_SDK, ANDROID_NDK
+from ..configs import ANDROID_API, ANDROID_NDK
 
 from .gcc import GCCCompiler
 
@@ -9,8 +9,6 @@ class NDKClangCompiler(GCCCompiler):
     name = Compiler.ndk_clang
 
     def __init__(self, arch: Arch, *args, **kwargs):
-        self._android_home = kwargs.get("android_home", TOOLCHAIN_DIR)
-        self._android_sdk = kwargs.get("android_sdk", ANDROID_SDK)
         self._android_ndk = kwargs.get("android_ndk", ANDROID_NDK)
         self._android_api = kwargs.get("android_api", ANDROID_API)
         super().__init__(arch, *args, **kwargs)

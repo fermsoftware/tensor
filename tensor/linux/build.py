@@ -30,12 +30,14 @@ from ..utils import (
 )
 
 
-def setup_linux_env(host: str) -> dict[str, str]:
+def setup_linux_env(host: str, sysroot: Path | None = None) -> dict[str, str]:
     """
     Set up the Linux environment for building CPython.
 
     :param host:
         The Linux target host, such as `x86_64-linux-gnu`.
+    :param sysroot:
+        The sysroot of the target. If omitted, the one of the compiler is used.
 
     :return:
         A dictionary containing the environment variables required for the
@@ -54,7 +56,12 @@ def setup_linux_env(host: str) -> dict[str, str]:
             "The Linux setup script '%s' does not exist." % (script, )
         )
 
-    cmd = f"set -eu; HOST={host}; . {shlex.quote(str(script))}; export -p"
+    cmd = f"set -eu; HOST={host}"
+
+    if sysroot is not None:
+        cmd += f"; SYSROOT={shlex.quote(str(sysroot))}"
+
+    cmd += f"; . {shlex.quote(str(script))}; export -p"
 
     logger.command(cmd)
 
@@ -231,7 +238,7 @@ def build_linux(options: BuildOption) -> None:
                 write_manifest(p.manifest_file, manifest)
 
                 with logger.section(f"Setup Environment for {arch.value}"):
-                    env = setup_linux_env(host)
+                    env = setup_linux_env(host, platform_options.sysroot)
 
                 with logger.section(f"Configure CPython for {platform.value} - {arch.value}"):
                     configure_linux(build_dir, host, prefix_dir=prefix_dir, env=env, verbose=logger.verbose)

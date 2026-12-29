@@ -8,12 +8,11 @@ from .models import (
     ArgCommand,
     BuildOption,
     CleanOption,
-    ConfigureOption,
     PackageOption,
     TestOption,
-    CIOption,
     Platform
 )
+from .configs import CPYTHON_DIR
 from .python import (
     build_native_python,
     download_cpython,
@@ -45,6 +44,11 @@ def build(options: BuildOption) -> None:
     """
 
     platform = options.platform
+
+    #: This must come first, because on Windows it also removes the interpreter.
+    #: The clean script there is a part of CPython, which may not exist yet.
+    if options.clean and (platform != Platform.Windows or CPYTHON_DIR.exists()):
+        clean(options)
 
     log_action("Building", platform.value)
 
@@ -111,20 +115,6 @@ def clean(options: CleanOption) -> None:
     cleaner(options)
 
 
-def configure(options: ConfigureOption) -> None:
-    """
-    Configure the build environment for the specified platform.
-
-    :param options:
-        An instance of :class:`ConfigureOption` containing the command-line options 
-        for the configure operation.
-    """
-
-    platform = options.platform
-
-    log_action("Configuring", platform.value)
-
-
 def package(options: PackageOption) -> None:
     """
     Package the build artifacts for the specified platform.
@@ -186,19 +176,6 @@ def test(options: TestOption) -> None:
 
     tester(options)
 
-def ci(options: CIOption) -> None:
-    """
-    Continuous Integration (CI) operation for the specified platform.
-
-    :param options:
-        An instance of :class:`CIOption` containing the command-line options 
-        for the CI operation.
-    """
-
-    platform = options.platform
-
-    log_action("Running CI", platform.value)
-
 
 def main() -> None:
     """
@@ -215,10 +192,8 @@ def main() -> None:
     dispatch = {
         ArgCommand.Build: build,
         ArgCommand.Clean: clean,
-        ArgCommand.Configure: configure,
         ArgCommand.Package: package,
-        ArgCommand.Test: test,
-        ArgCommand.CI: ci
+        ArgCommand.Test: test
     }
 
     try:

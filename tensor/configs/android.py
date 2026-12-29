@@ -9,9 +9,6 @@ from .path import TOOLCHAIN_DIR
 #: Default Android API level to target when building for Android.
 ANDROID_API = 24
 
-#: The path to the Android SDK directory.
-ANDROID_SDK = TOOLCHAIN_DIR
-
 #: The path to the Android NDK directory.
 ANDROID_NDK = Path(TOOLCHAIN_DIR, "ndk-tools")
 
