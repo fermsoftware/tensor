@@ -108,6 +108,7 @@ class ParserTest(ProjectTestCase):
     def test_build(self):
         options = self.parse("Linux", "build")
         self.assertEqual(options.module, ["pkg._core", "pkg._util"])
+        self.assertEqual(options.cpython_version, "3.14")
         self.assertEqual(options.cpython_source, CPythonDownloadMethod.Git)
         self.assertEqual(options.optimize, "O2")
         self.assertIsNone(options.jobs)
@@ -119,7 +120,7 @@ class ParserTest(ProjectTestCase):
         options = self.parse("Linux", "build", "-m", "_util", "-j", "4", "-g", "--perf", "--optimize", "O3",
                              "--cpython-source", "httpx", "--cpython-dest", "a",
                              "-D", "A", "-D", "B=1", "-U", "C", "-I", "d", "-I", "e",
-                             "--py-min-version", "3.12", "--py-max-version", "3.13", "--py-limited-api")
+                             "--cpython-version", "3.12", "--py-limited-api")
         self.assertEqual(options.module, ["pkg._util"])
         self.assertEqual(options.jobs, 4)
         self.assertTrue(options.debug)
@@ -130,8 +131,7 @@ class ParserTest(ProjectTestCase):
         self.assertEqual(options.define, ["A", "B=1"])
         self.assertEqual(options.undefine, ["C"])
         self.assertEqual(options.include_dirs, ["d", "e"])
-        self.assertEqual(options.py_options.py_min_version, "3.12")
-        self.assertEqual(options.py_options.py_max_version, "3.13")
+        self.assertEqual(options.cpython_version, "3.12")
         self.assertTrue(options.py_options.py_limited_api)
 
         # Values of an earlier call are not kept
@@ -144,6 +144,14 @@ class ParserTest(ProjectTestCase):
         self.assertError("--optimize: invalid choice: 'fast'", "Linux", "build", "--optimize", "fast")
         self.assertError("--optimize: invalid choice: 'o2'", "Linux", "build", "--optimize", "o2")
         self.assertError("--jobs: invalid", "Linux", "build", "-j", "-1")
+        for version in ("3.11", "3.17", "3.14.1", "main"):
+            self.assertError("--cpython-version: invalid choice", "Linux", "build", "--cpython-version", version)
+        # Older versions cannot be built for these platforms
+        self.assertError("--cpython-version 3.13 or later", "Android", "build", "--cpython-version", "3.12")
+        self.assertEqual(self.parse("Android", "build", "--cpython-version", "3.13").cpython_version, "3.13")
+        self.assertError("--cpython-version 3.15 or later", "iOS", "build", "--cpython-version", "3.14")
+        self.assertEqual(self.parse("iOS", "build").cpython_version, "3.15")
+        self.assertEqual(self.parse("iOS", "build", "--cpython-version", "3.16").cpython_version, "3.16")
         self.assertError("--cpython-source: invalid", "Linux", "build", "--cpython-source", "ftp")
         self.assertError("_missing", "Linux", "build", "-m", "_missing")
 

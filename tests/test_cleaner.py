@@ -113,7 +113,8 @@ class CleanerTest(PlatformTestCase):
 
         def build(platform, *args):
             steps = []
-            with (patch.object(tensor, "CPYTHON_DIR", self.root.joinpath("cpython")),
+            with (patch.object(tensor, "check_cpython_version"),
+                  patch.object(tensor, "CPYTHON_DIR", self.root.joinpath("cpython")),
                   patch.object(tensor, "clean", lambda options: steps.append("clean")),
                   patch.object(tensor, "get_python_interpreter", lambda: steps.append("interpreter") or "python"),
                   patch.object(tensor, f"build_{platform.lower()}", lambda options: steps.append("build"))):

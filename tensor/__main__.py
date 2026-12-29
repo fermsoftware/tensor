@@ -15,6 +15,7 @@ from .models import (
 from .configs import CPYTHON_DIR
 from .python import (
     build_native_python,
+    check_cpython_version,
     download_cpython,
     get_python_interpreter
 )
@@ -45,6 +46,9 @@ def build(options: BuildOption) -> None:
 
     platform = options.platform
 
+    #: Before anything is removed or built.
+    check_cpython_version(options.cpython_version)
+
     #: This must come first, because on Windows it also removes the interpreter.
     #: The clean script there is a part of CPython, which may not exist yet.
     if options.clean and (platform != Platform.Windows or CPYTHON_DIR.exists()):
@@ -58,7 +62,8 @@ def build(options: BuildOption) -> None:
             logger.warning("Python interpreter is not available.")
 
             with logger.section("Download CPython source code"):
-                download_cpython(options.cpython_source, options.cpython_dest)
+                download_cpython(options.cpython_source, options.cpython_version, options.cpython_dest)
+                check_cpython_version(options.cpython_version)
 
             with logger.section("Build Python Interpreter"):
                 build_native_python()
