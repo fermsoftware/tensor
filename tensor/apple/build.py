@@ -267,9 +267,7 @@ def build_apple(options: BuildOption) -> None:
         building extensions for the Apple platform.
     """
 
-    from .utils import validate_apple_options, get_apple_target
-
-    validate_apple_options(options)
+    from .utils import get_apple_target
 
     kwargs = asdict(options)
 

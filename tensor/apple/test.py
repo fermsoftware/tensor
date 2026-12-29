@@ -15,9 +15,7 @@ def test_apple(options: TestOption) -> None:
         the test operation for the Apple platform.
     """
 
-    from .utils import validate_apple_options, get_apple_target
-
-    validate_apple_options(options)
+    from .utils import get_apple_target
 
     platform = options.platform
     arch = options.arch

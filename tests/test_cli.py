@@ -106,6 +106,27 @@ class ParserTest(ProjectTestCase):
         self.assertError("--arch: invalid Arch value: 'mips'", "Linux", "clean", "--arch", "mips")
         self.assertError("expected at least one argument", "Linux", "clean", "--arch")
 
+    def test_unsupported_arch(self):
+        # Every command reports it before anything is downloaded, built or removed
+        for command in ("build", "clean", "package", "test"):
+            with self.subTest(command=command):
+                self.assertError("'armv7a' is not supported for Windows .*x86, x86_64, arm64",
+                                 "Windows", command, "--arch", "armv7a")
+                self.assertError("'x86' is not supported for macOS", "macOS", command, "--arch", "arm64", "x86")
+                self.assertError("'x86' is not supported for iOS", "iOS", "--simulator", command, "--arch", "x86")
+                # Only the simulator runs on this architecture
+                self.assertError("'x86_64' is not supported for iOS .*without --simulator",
+                                 "iOS", command, "--arch", "x86_64")
+
+        def arch(*args):
+            return self.parse(*args).arch
+
+        self.assertEqual(arch("iOS", "--simulator", "clean", "--arch", "x86_64", "arm64"), (Arch.x86_64, Arch.arm64))
+        self.assertEqual(arch("iOS", "clean", "--arch", "arm64"), (Arch.arm64,))
+        for platform in ("Linux", "Android"):
+            self.assertEqual(arch(platform, "clean", "--arch", "x86", "x86_64", "armv7a", "arm64"),
+                             (Arch.x86, Arch.x86_64, Arch.armv7a, Arch.arm64))
+
     def test_build(self):
         options = self.parse("Linux", "build")
         self.assertEqual(options.module, ["pkg._core", "pkg._util"])

@@ -1,34 +1,4 @@
-
-from ..models import Platform, Arch, BuildOption, IOSOption
-
-
-def validate_apple_options(options: BuildOption) -> None:
-    """
-    Validate platform-specific Apple build options.
-
-    :param options:
-        An instance of :class:`BuildOption` containing the options for
-        building extensions for the Apple platform.
-
-    :raise ValueError:
-        If an unsupported platform and architecture combination is specified.
-    """
-
-    platform = options.platform
-    platform_options = options.platform_options
-
-    simulator = getattr(platform_options, "simulator", None)
-
-    if platform == Platform.macOS:
-        if simulator:
-            raise ValueError(
-                "The '--simulator' option cannot be used with macOS."
-            )
-    elif platform == Platform.iOS:
-        if options.arch == Arch.x86_64 and not simulator:
-            raise ValueError(
-                "The 'x86_64' architecture for iOS requires the '--simulator' option."
-            )
+from ..models import IOSOption
 
 
 def get_apple_target(options: IOSOption) -> str:

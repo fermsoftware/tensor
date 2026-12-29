@@ -27,7 +27,11 @@ from ..models import (
 )
 from ..configs import (
     ANDROID_API,
+    ANDROID_ARCHITECTURES,
     ANDROID_NDK,
+    APPLE_ARCHITECTURES,
+    LINUX_ARCHITECTURES,
+    WINDOWS_ARCHITECTURES,
     OPTIMIZE_LEVEL,
     OPTIMIZATION_MAP,
     CACHE_DIR,
@@ -39,6 +43,15 @@ from ..configs import (
     PYTHON_PLATFORM_MIN_VERSIONS
 )
 from ..utils import load_project
+
+
+#: The architectures that each platform supports.
+_ARCHITECTURES = {
+    Platform.Windows: WINDOWS_ARCHITECTURES,
+    Platform.Linux: LINUX_ARCHITECTURES,
+    Platform.Android: ANDROID_ARCHITECTURES,
+    **APPLE_ARCHITECTURES
+}
 
 
 def add_platform_subparser(platform: argparse._SubParsersAction, name: str) -> argparse.ArgumentParser:
@@ -390,6 +403,19 @@ def parse_args(argv: list[str] | None = None) -> BaseOption:
         platform_options = IOSOption(_pop("sdk"),
                                      _pop("deployment_target"),
                                      _pop("simulator"))
+
+    supported = _ARCHITECTURES[platform][Arch.All]
+    hint = ""
+    if platform == Platform.iOS:
+        if platform_options.simulator:
+            supported = (Arch.x86_64, Arch.arm64)
+        else:
+            hint = " without --simulator"
+
+    for name in () if arch == Arch.All else arch:
+        if name not in supported:
+            parser.error(f"argument -a/--arch: '{name.value}' is not supported for {platform}{hint} "
+                         f"(choose from {', '.join(a.value for a in supported)})")
 
     if command == ArgCommand.Build:
         cls = BuildOption
