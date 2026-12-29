@@ -258,9 +258,6 @@ def add_android_options(parser: argparse._SubParsersAction, name: str) -> None:
     android.add_argument(
         "--android-api", type=PositiveInt, default=ANDROID_API, metavar="API", help="Android API level to target."
     )
-    android.add_argument(
-        "--emulator", action="store_true", help="Build for the Android emulator instead of a physical device."
-    )
 
     add_platform_options(android, name)
 
@@ -388,8 +385,7 @@ def parse_args(argv: list[str] | None = None) -> BaseOption:
     elif platform == Platform.Android:
         #: Without a path, the NDK is downloaded to the toolchain directory.
         platform_options = AndroidOption(_pop("android_ndk") or Path(args.toolchain_dir, ANDROID_NDK.name),
-                                         _pop("android_api"),
-                                         _pop("emulator"))
+                                         _pop("android_api"))
     elif platform == Platform.iOS:
         platform_options = IOSOption(_pop("sdk"),
                                      _pop("deployment_target"),

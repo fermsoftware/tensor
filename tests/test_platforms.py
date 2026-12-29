@@ -63,8 +63,6 @@ class PlatformsTest(PlatformTestCase):
         self.assertEqual(tag(Platform.Android, Arch.x86_64, api), "cp313-abi3-android_24_x86_64")
         self.assertEqual(tag(Platform.Android, Arch.armv7a, api), "cp313-abi3-android_24_armeabi_v7a")
         self.assertEqual(tag(Platform.Android, Arch.arm64, api), "cp313-abi3-android_24_arm64_v8a")
-        self.assertEqual(tag(Platform.Android, Arch.x86, emulator=True), "cp313-abi3-linux_i686")
-        self.assertEqual(tag(Platform.Android, Arch.armv7a, emulator=True), "cp313-abi3-linux_armv7l")
 
         target = {"deployment_target": "15.4"}
         self.assertEqual(tag(Platform.macOS, Arch.x86_64), "cp313-abi3-macosx_10_9_x86_64")
