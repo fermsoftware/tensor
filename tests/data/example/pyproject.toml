@@ -1,0 +1,12 @@
+# A small project that CI builds with a real CPython.
+
+[project]
+name = "example"
+version = "1.0"
+
+[tool.tensor]
+package = "example"
+
+[[tool.tensor.extensions]]
+name = "example._core"
+sources = ["src/core.c"]
