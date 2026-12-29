@@ -71,8 +71,9 @@ restore() {
     # `dpkg` is used instead of `apt-get`, because it never removes other packages.
     added="$(list_packages "$target" | comm -13 "$BACKUP_DIR/packages" -)"
     if [ -n "$added" ]; then
+        # `libgcc-s1` is protected, even for an architecture that the machine does not use.
         # shellcheck disable=SC2086
-        sudo dpkg --purge $added >&2 || return 1
+        sudo dpkg --purge --force-remove-protected $added >&2 || return 1
     fi
     if ! grep -qx "$target" "$BACKUP_DIR/architectures" &&
        dpkg --print-foreign-architectures | grep -qx "$target"; then

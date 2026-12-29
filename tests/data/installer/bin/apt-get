@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
 # A fake `apt-get` that only adds the packages to the database of dpkg.
+# They are protected like `libgcc-s1`, which `dpkg` does not remove by default.
 # The installation fails if $SANDBOX/no-packages exists.
 
 if [ "$1" != "install" ]; then
@@ -20,6 +21,7 @@ Status: install ok installed
 Maintainer: test
 Architecture: ${package#*:}
 Multi-Arch: same
+Protected: yes
 Version: 1
 Description: test
 
