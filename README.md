@@ -231,9 +231,13 @@ The following options are available for specific platforms:
 
 **Android**
 
-| Option              | Description                 |
-| ------------------- | --------------------------- |
-| `--android-api API` | Android API level to target |
+| Option               | Description                                          |
+| -------------------- | ---------------------------------------------------- |
+| `--android-ndk PATH` | Path to the Android NDK (downloaded if not provided) |
+| `--android-api API`  | Android API level to target                          |
+
+> [!NOTE]
+> CPython is not built again when `--android-ndk` changes. Add `--clean` to rebuild it.
 
 **iOS**
 

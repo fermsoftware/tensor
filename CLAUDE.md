@@ -83,5 +83,4 @@ To add a platform, change:
 
 Checked 2026-12-29. Remove each one when it is fixed.
 
-- `--android-ndk` and `--toolchain-dir` are ignored when building CPython for Android: `setup-android-env.sh` always uses `.toolchains/`.
 - `--sdk` is ignored when building CPython for macOS and iOS: `setup-apple-env.sh` always asks `xcrun`.

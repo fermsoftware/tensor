@@ -12,6 +12,7 @@ from ..common import build_target
 from ..configs import (
     ANDROID_ARCHITECTURES,
     ANDROID_CMD_TOOL_URL,
+    ANDROID_NDK,
     ANDROID_NDK_URL,
     ANDROID_DEPENDENCY_URL,
     ANDROID_DEPENDENCIES,
@@ -37,7 +38,8 @@ from ..utils import (
 )
 
 
-def setup_android_env(host: str, android_api: int, prefix_dir: Path | None = None) -> dict[str, str]:
+def setup_android_env(host: str, android_api: int, android_ndk: Path, toolchain_dir: Path,
+                      prefix_dir: Path | None = None) -> dict[str, str]:
     """
     Set up the Android environment for building CPython.
 
@@ -45,6 +47,10 @@ def setup_android_env(host: str, android_api: int, prefix_dir: Path | None = Non
         The Android target host, such as `aarch64-linux-android`.
     :param android_api:
         The Android API level to target.
+    :param android_ndk:
+        The path to the Android NDK.
+    :param toolchain_dir:
+        The directory containing the Android command-line tools.
     :param prefix_dir:
         The directory containing the dependencies used by the build.
         If omitted, the default prefix configured by the setup script is used.
@@ -66,7 +72,10 @@ def setup_android_env(host: str, android_api: int, prefix_dir: Path | None = Non
             "The Android setup script '%s' does not exist." % (script, )
         )
 
+    android_home = Path(toolchain_dir, "cmdline-tools")
+
     cmd = f"set -eu; HOST={host} ANDROID_API_LEVEL={android_api}"
+    cmd += f" ANDROID_HOME={shlex.quote(str(android_home))} ANDROID_NDK={shlex.quote(str(android_ndk))}"
 
     if prefix_dir is not None:
         cmd += f" PREFIX={prefix_dir}"
@@ -219,6 +228,7 @@ def build_android(options: BuildOption) -> None:
     jobs = options.jobs
 
     android_api = platform_options.android_api
+    android_ndk = platform_options.android_ndk
 
     python_config = PythonConfig(**kwargs["py_options"])
 
@@ -234,8 +244,12 @@ def build_android(options: BuildOption) -> None:
 
     with logger.phase(f"Build {platform.value}"):
         with logger.section("Prepare Android Toolchain"):
-            for url, dest_name in [(ANDROID_CMD_TOOL_URL, "cmdline-tools"),
-                                   (ANDROID_NDK_URL, "ndk-tools")]:
+            tools = [(ANDROID_CMD_TOOL_URL, "cmdline-tools")]
+            #: An NDK from somewhere else belongs to the user.
+            if android_ndk == Path(toolchain_dir, ANDROID_NDK.name):
+                tools.append((ANDROID_NDK_URL, ANDROID_NDK.name))
+
+            for url, dest_name in tools:
                 archive_name = os.path.basename(url)
                 archive = Path(cache_dir, archive_name)
                 download_httpx(url, archive, verbose=logger.verbose)
@@ -261,7 +275,7 @@ def build_android(options: BuildOption) -> None:
                                           cache_dir=cache_dir, jobs=jobs)
 
                 with logger.section(f"Setup Environment for {arch.value}"):
-                    env = setup_android_env(host, android_api, prefix_dir)
+                    env = setup_android_env(host, android_api, android_ndk, toolchain_dir, prefix_dir)
 
                 with logger.section(f"Configure CPython for {platform.value} - {arch.value}"):
                     configure_android(build_dir, host, prefix_dir=prefix_dir, env=env, verbose=logger.verbose)
