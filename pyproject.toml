@@ -1,0 +1,87 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tensor-cext"
+version = "0.1.0"
+description = "A tool for building, testing and packaging Python C extensions for Windows, Linux, macOS, Android and iOS."
+authors = [
+    { name = "wxrayut" }
+]
+maintainers = [
+    { name = "wxrayut" }
+]
+readme = { file = "README.md", content-type = "text/markdown" }
+keywords = [
+    "python",
+    "cpython",
+    "c extension",
+    "c api",
+    "limited api",
+    "abi3",
+    "build",
+    "build tool",
+    "compiler",
+    "cross-compilation",
+    "packaging",
+    "wheel",
+    "manylinux",
+    "windows",
+    "linux",
+    "macos",
+    "android",
+    "ios",
+]
+# The LGPL applies to the bundled `tensor/lib/progressbar`.
+license = "MIT AND LGPL-2.1-or-later"
+license-files = [
+    "LICENSE",
+    "LICENSES/*"
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+
+    "Programming Language :: C",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: Implementation :: CPython",
+
+    "Topic :: Software Development :: Build Tools",
+    "Topic :: Software Development :: Compilers",
+    "Topic :: System :: Archiving :: Packaging",
+]
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28.1",
+    "packaging>=25.0",
+    "wheel>=0.48.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/fermsoftware/tensor"
+Repository = "https://github.com/fermsoftware/tensor"
+Issues = "https://github.com/fermsoftware/tensor/issues"
+Documentation = "https://github.com/fermsoftware/tensor#readme"
+
+[project.scripts]
+tensor = "tensor.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["tensor"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/tensor",
+    "/tests",
+    "/requirements.txt"
+]

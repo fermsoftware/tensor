@@ -1,6 +1,6 @@
 # tensor
 
-A build tool for Python C extensions. The goal is that developers `pip install tensor` and use it to build, test and package their own CPython C API projects.
+A build tool for Python C extensions. The goal is that developers `pip install tensor-cext` and use it to build, test and package their own CPython C API projects.
 
 - **Targets:** Windows, Linux, macOS, Android, iOS
 - **Output:** wheel, zip, tar
@@ -77,11 +77,7 @@ To add a platform, change:
 
 ## Work left before release
 
-### Make it installable
-
-- Add `pyproject.toml`, a `tensor` command and a licence.
-- Include the `.sh` files as package data.
-- The README already says `pip install tensor`. Publish the package before the README, and check that the name is free on PyPI.
+- Publish `tensor-cext` to PyPI before the README becomes public, because the README already says `pip install tensor-cext`. The name was free on 2026-12-29; `tensor` belongs to another project.
 
 ## Known bugs
 
