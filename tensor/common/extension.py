@@ -40,9 +40,10 @@ def make_extensions(platform: PlatformBase, options: TargetOption) -> tuple[Exte
     libraries = list(shared.libraries)
     library_dirs = list(shared.library_dirs)
 
-    #: On macOS, Python symbols are resolved dynamically at runtime,
-    #: so the Python library does not need to be explicitly linked.
-    if platform.name != Platform.macOS:
+    #: On macOS and Linux, Python symbols are resolved dynamically at runtime,
+    #: so the Python library does not need to be explicitly linked. Many Pythons
+    #: on Linux do not even have it as a shared library.
+    if platform.name not in (Platform.macOS, Platform.Linux):
         library_dirs.append(platform.python_library_dir(cross_build_dir))
         libraries.append(platform.python_library_name(cross_build_dir, py_limited_api))
 

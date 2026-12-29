@@ -232,6 +232,24 @@ class BuildTest(ProjectTestCase):
         self.assertIn("_core", linked)
         self.assertEqual(self.values("pkg._core"), (10, 5, 1))
 
+    @unittest.skipIf(WINDOWS, "The library is built with GCC or Clang")
+    def test_link_static_library(self):
+        # GNU ld takes from a static library only what the files before it need
+        library = self.write("libs/value.c", "int shared(void) { return 6; }\n")
+        cc = self.platform.compiler.executable
+        subprocess.check_call([cc, "-fPIC", "-c", str(library), "-o", str(library.with_suffix(".o"))])
+        subprocess.check_call(["ar", "rcs", str(library.with_name("libvalue.a")), str(library.with_suffix(".o"))])
+        self.write("src/shared.c", "")
+        self.configure('libraries = ["value"]\nlibrary-dirs = ["libs"]')
+
+        # Many Pythons on Linux have no libpython, so the modules must not need it
+        if self.platform.name == Platform.Linux:
+            self.platform.python_library_name = lambda *args: "missing_library"
+
+        self.build()
+        self.assertEqual(self.values("pkg._core"), (10, 5, 6))
+        self.assertEqual(self.values("pkg.sub._util"), (10, 0, 6))
+
     def test_sequential_build(self):
         with patch.object(type(self.platform), "supports_parallel_build", False):
             self.assertEqual(self.build(), EVERYTHING)
@@ -296,6 +314,22 @@ class BuildTest(ProjectTestCase):
         self.configure('library-dirs = ["libs"]')
         self.assertEqual(self.build(), ([], ["_core", "_util"]))
         self.assertEqual(self.build(), NOTHING)
+
+        # Python would import the module of the old ABI, so only the new one stays
+        def modules():
+            return sorted(path.name for path in self.extension_dir("extensions").rglob("*")
+                          if path.suffix in (".pyd", ".so"))
+
+        suffix = self.platform.abi_tag()
+        self.platform.abi_tag = lambda *args: f".abi3{suffix}"
+        self.build()
+        self.assertEqual(modules(), [f"_core.abi3{suffix}", f"_util.abi3{suffix}"])
+        self.platform.abi_tag = lambda *args: suffix
+        self.build("-m", "_core")
+        self.assertEqual(modules(), [f"_core{suffix}", f"_util.abi3{suffix}"])
+        self.build()
+        self.assertEqual(modules(), [f"_core{suffix}", f"_util{suffix}"])
+        self.assertEqual(self.values("pkg._core"), (10, 5, 1))
 
         # Deleted output
         self.extension_dir("extensions").joinpath("pkg/_core" + self.platform.abi_tag()).unlink()

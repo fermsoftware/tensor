@@ -119,7 +119,8 @@ class CompilerBase(ABC):
     def link_command(self, objects: Iterable[Path], output: Path, config: LinkConfig) -> list[str]:
         return [self.linker,
                 *self.link_flags(config),
+                #: GNU ld takes from a library only what the files before it need.
+                *map(str, objects),
                 *self.set_lib_dir_flag(config.library_dirs),
                 *self.set_lib_flag(config.libraries),
-                *map(str, objects),
                 "-o", str(output)]
