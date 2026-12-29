@@ -130,6 +130,75 @@ file = "include/version.h"
 pattern = 'MYPKG_VERSION "([^"]+)"'
 ```
 
+<details>
+<summary><b>Example that uses most of the keys</b></summary>
+
+```toml
+[project]
+name = "mypkg"                       # Required
+dynamic = ["version"]                # Or version = "1.0.0"
+description = "Fast math written in C"
+readme = "README.md"
+requires-python = ">=3.14"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Your Name", email = "you@example.com" }]
+keywords = ["math", "c extension"]
+classifiers = ["Programming Language :: C"]
+dependencies = ["packaging>=25.0"]
+
+[project.optional-dependencies]
+image = ["pillow>=11"]
+
+[project.urls]
+Homepage = "https://example.com/mypkg"
+
+[project.scripts]
+mypkg = "mypkg:main"
+
+# Settings for every extension module
+[tool.tensor]
+package = "mypkg"                    # Required
+package-dir = "src/mypkg"
+sources = ["csrc/common/**/*.c"]
+exclude = ["csrc/tests", "csrc/common/old.c"]
+include-dirs = ["include"]
+define-macros = ["USE_FAST_MATH", "BUFFER_SIZE=4096"]
+library-dirs = ["libs"]
+
+[tool.tensor.version]
+file = "include/version.h"
+pattern = 'MYPKG_VERSION "([^"]+)"'
+
+[tool.tensor.package-data]
+"data" = "mypkg/data"
+
+# At least one extension module is required
+[[tool.tensor.extensions]]
+name = "mypkg._core"                 # The C code defines PyInit__core
+sources = ["csrc/core.c"]
+
+[[tool.tensor.extensions]]
+name = "mypkg._image"
+sources = ["csrc/image.c"]
+define-macros = ["IMAGE_DEBUG=0"]    # Only for this module
+
+# Added for one platform
+[tool.tensor.windows]
+sources = ["csrc/windows/*.c"]
+libraries = ["user32"]
+
+[tool.tensor.linux]
+sources = ["csrc/posix/*.c"]
+libraries = ["m"]
+```
+
+</details>
+
+> [!NOTE]
+> tensor is not a build backend, so `pip install .` and `python -m build` cannot build the project.
+> Create a wheel with the `package` command and install that instead.
+
 ### 🚀 Quick Start
 
 Run these commands in the directory that contains your `pyproject.toml`:
