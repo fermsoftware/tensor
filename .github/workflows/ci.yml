@@ -39,3 +39,33 @@ jobs:
 
       - name: Run tests
         run: python -m unittest discover tests
+
+  test-apple:
+    name: Test (${{ matrix.platform }} build)
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macOS
+            test: test_macos
+          - platform: iOS
+            test: test_ios
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      # Downloads and builds CPython.
+      - name: Run the ${{ matrix.platform }} test
+        run: python -m unittest discover tests -p test_apple.py -k ${{ matrix.test }} -v
