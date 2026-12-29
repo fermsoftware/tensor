@@ -57,22 +57,24 @@ def download_curl(url: str, dest: Path, *, timeout: int = 300, verbose: bool = F
     if dest.exists():
         return dest
 
+    #: An incomplete file must not count as downloaded by the next run.
+    part = make_part(dest)
+
     cmd = [
-        "curl", "-Lf", "--retry", "5", "--retry-all-errors", "-o", dest, url
+        "curl", "-Lf", "--retry", "5", "--retry-all-errors", "-o", part, url
     ]
 
     logger.command(cmd)
 
     try:
         run_command(cmd, timeout=timeout, verbose=verbose)
+        part.replace(dest)
     except subprocess.TimeoutExpired as e:
-        dest.unlink(missing_ok=True)
         raise TimeoutError(
             "Timeout expired while downloading: %s" % (url, )
         ) from e
-    except KeyboardInterrupt:
-        dest.unlink(missing_ok=True)
-        raise
+    finally:
+        part.unlink(missing_ok=True)
 
     return dest
 

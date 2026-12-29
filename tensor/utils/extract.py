@@ -6,8 +6,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from .cmd import run_command
+from .downloader import make_part
 from .logger import logger
-from .path import ensure_dir
+from .path import ensure_dir, remove_dir
 
 
 def extract_archive(archive: Path, dest: Path, method: str = "shutil", *,
@@ -27,7 +28,15 @@ def extract_archive(archive: Path, dest: Path, method: str = "shutil", *,
         Whether to ignore if the destination directory already exists.
     """
 
-    if dest.exists() and exist_ok:
+    if exist_ok:
+        if dest.exists():
+            return
+
+        #: An existing directory counts as extracted, so it must be complete.
+        part = make_part(dest)
+        remove_dir(part)
+        extract_archive(archive, part, method, strip_components=strip_components)
+        part.replace(dest)
         return
 
     ensure_dir(dest)
