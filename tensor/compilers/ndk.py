@@ -44,4 +44,5 @@ class NDKClangCompiler(GCCCompiler):
         return flags
 
     def link_flags(self, config: LinkConfig):
-        return ["-shared"] 
+        #: Devices with 16 KB pages need this alignment. CPython is linked with it too.
+        return ["-shared", "-Wl,-z,max-page-size=16384"]
