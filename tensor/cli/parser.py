@@ -81,7 +81,7 @@ def add_arch_argument(parser: argparse.ArgumentParser, help: str) -> None:
     """
 
     parser.add_argument(
-        "-a", "--arch", nargs="+", type=Arch, default=Arch.All, metavar="ARCH", help=help
+        "-a", "--arch", nargs="+", type=Arch, default=None, metavar="ARCH", help=help
     )
 
 
@@ -382,7 +382,8 @@ def parse_args(argv: list[str] | None = None) -> BaseOption:
     if args.clean and command != ArgCommand.Build:
         parser.error("--clean can only be used with the 'build' command")
 
-    arch = EnumList.normalize(_pop("arch"), Arch.All)
+    requested = _pop("arch")
+    arch = EnumList.normalize(requested or Arch.All, Arch.All)
 
     _update({ "platform": Platform(platform) })
     _update({ "command": ArgCommand(command) })
@@ -412,10 +413,13 @@ def parse_args(argv: list[str] | None = None) -> BaseOption:
         else:
             hint = " without --simulator"
 
-    for name in () if arch == Arch.All else arch:
-        if name not in supported:
-            parser.error(f"argument -a/--arch: '{name.value}' is not supported for {platform}{hint} "
-                         f"(choose from {', '.join(a.value for a in supported)})")
+    def _check_archs(label: str, arch: Arch | tuple[Arch, ...]) -> None:
+        for name in () if arch == Arch.All else arch:
+            if name not in supported:
+                parser.error(f"{label}: '{name.value}' is not supported for {platform}{hint} "
+                             f"(choose from {', '.join(a.value for a in supported)})")
+
+    _check_archs("argument -a/--arch", arch)
 
     if command == ArgCommand.Build:
         cls = BuildOption
@@ -444,6 +448,11 @@ def parse_args(argv: list[str] | None = None) -> BaseOption:
             _update({ "project": project })
             if command == ArgCommand.Build:
                 _update({ "module": project.select(_pop("module")) })
+            #: The `test` command uses the architecture of this machine.
+            if requested is None and project.archs and command != ArgCommand.Test:
+                arch = EnumList.normalize(project.archs, Arch.All)
+                _check_archs(f"'arch' in [tool.tensor.{platform.lower()}]", arch)
+                _update({ "arch": arch })
         except (ValueError, OSError) as e:
             parser.error(str(e))
 

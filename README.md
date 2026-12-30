@@ -121,6 +121,7 @@ Paths are relative to the directory containing `pyproject.toml`. `sources`, `exc
 
 - **One extension module:** `[[tool.tensor.extensions]]` needs `name` and `sources`, and also accepts `include-dirs`, `define-macros`, `libraries` and `library-dirs`.
 - **One platform:** `[tool.tensor.windows]`, `linux`, `macos`, `android` and `ios` add to `sources`, `exclude`, `include-dirs`, `define-macros`, `libraries` and `library-dirs`.
+- **Architectures:** `arch` in a platform table, such as `arch = ["x86_64", "arm64"]` in `[tool.tensor.linux]`, sets what `build` and `package` use without `--arch`.
 - **Other files:** `[tool.tensor.package-data]` maps a file or directory to its path in the package, such as `"data" = "mypkg/data"`.
 - **Version from a header:** set `dynamic = ["version"]` in `[project]`, then:
 
@@ -189,6 +190,7 @@ sources = ["csrc/windows/*.c"]
 libraries = ["user32"]
 
 [tool.tensor.linux]
+arch = ["x86_64", "arm64"]           # Used without --arch
 sources = ["csrc/posix/*.c"]
 libraries = ["m"]
 ```
@@ -394,7 +396,8 @@ The following options are available for the `test` command:
 
 > [!NOTE]
 > The `--arch` option is available for all commands. If it is not specified, `test` uses the architecture 
-> of this machine, and the other commands apply to all architectures of the target platform.
+> of this machine, and `build` and `package` use `arch` from `pyproject.toml`. Otherwise, the commands
+> apply to all architectures of the target platform.
 
 ### 🍃 Build Workflow
 
