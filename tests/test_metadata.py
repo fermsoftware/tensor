@@ -104,6 +104,16 @@ class MetadataTest(ProjectTestCase):
 
         self.assertRaisesRegex(ValueError, "does not match any file", license_files, 'license-files = ["missing"]')
 
+        # A project in another directory of the repository
+        self.root = self.root.joinpath("packages", "python")
+        self.assertEqual(license_files('license-files = ["../../LICENSE"]'), ["../../LICENSE"])
+        self.assertEqual(self.metadata('license-files = ["../../LICENSE"]')["License-File"], "LICENSE")
+        self.assertEqual(self.metadata('license-files = ["../../licenses/*"]')["License-File"], "licenses/zlib.txt")
+        self.write("LICENSE")
+        self.assertEqual(license_files('license-files = ["LICENSE", "../python/LICENSE"]'), ["LICENSE"])
+        self.assertRaisesRegex(ValueError, "same path in the wheel",
+                               license_files, 'license-files = ["LICENSE", "../../LICENSE"]')
+
     def test_dependencies(self):
         def dependencies(value):
             return self.metadata(f'dependencies = {value}').get_all("Requires-Dist")

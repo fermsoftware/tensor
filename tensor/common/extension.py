@@ -4,7 +4,7 @@ from ..models import Platform, Extension, ExtensionConfig, TargetOption
 from ..compilers import parse_defines, parse_undefines
 from ..platforms import PlatformBase
 from ..python import get_py_limited_api
-from ..utils import short_path
+from ..utils import join_path, short_path
 
 
 def make_extensions(platform: PlatformBase, options: TargetOption) -> tuple[Extension, list[Extension]]:
@@ -54,7 +54,7 @@ def make_extensions(platform: PlatformBase, options: TargetOption) -> tuple[Exte
 
         return Extension(
             name=config.name,
-            sources=[short_path(project.root.joinpath(source)) for source in config.sources],
+            sources=[short_path(join_path(project.root, source)) for source in config.sources],
             include_dirs=[short_path(path) for path in map(Path, [
                 *(config.include_dirs if own else []), *shared.include_dirs, *options.include_dirs, *py_include_dir
             ])],

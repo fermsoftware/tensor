@@ -9,6 +9,8 @@ from packaging.version import Version
 
 from ..models import Arch, ExtensionConfig, Platform, ProjectConfig
 
+from .path import join_path, relative_path
+
 
 #: The settings that extension modules can also have individually.
 _BUILD_KEYS = ("sources", "include-dirs", "define-macros", "libraries", "library-dirs")
@@ -55,12 +57,14 @@ def _find(label: str, root: Path, patterns: Iterable[str], excluded: set[Path], 
 
     Names starting with a dot are skipped by wildcards, so the directories in
     which this tool stores its own files are never searched.
+
+    The results are relative to the root, and the excluded paths are absolute.
     """
 
     result = []
 
     for pattern in patterns:
-        matches = sorted({Path(match) for match in glob.glob(pattern, root_dir=root, recursive=True)})
+        matches = sorted({relative_path(root.joinpath(match), root) for match in glob.glob(pattern, root_dir=root, recursive=True)})
         matches = [m for m in matches if (root.joinpath(m).is_dir() if directories else root.joinpath(m).is_file())]
         if not matches:
             raise ValueError(
@@ -68,7 +72,8 @@ def _find(label: str, root: Path, patterns: Iterable[str], excluded: set[Path], 
             )
 
         for match in matches:
-            if match not in result and not excluded.intersection((match, *match.parents)):
+            path = join_path(root, match)
+            if match not in result and not excluded.intersection((path, *path.parents)):
                 result.append(match)
 
     return result
@@ -76,8 +81,8 @@ def _find(label: str, root: Path, patterns: Iterable[str], excluded: set[Path], 
 
 def _find_sources(label: str, root: Path, patterns: Iterable[str], excluded: set[Path]) -> list[Path]:
     for pattern in patterns:
-        if Path(pattern).anchor or ".." in Path(pattern).parts:
-            raise ValueError("'%s' in %s must be inside the project directory." % (pattern, label))
+        if Path(pattern).anchor:
+            raise ValueError("'%s' in %s must be relative to the project directory." % (pattern, label))
 
     sources = _find(label, root, patterns, excluded)
 
@@ -130,7 +135,7 @@ def _read_version(root: Path, project: dict[str, object], tool: dict[str, object
 
 def _find_package_dir(root: Path, package: str, tool: dict[str, object]) -> Path | None:
     if "package-dir" in tool:
-        path = root.joinpath(_get_string("[tool.tensor]", tool, "package-dir"))
+        path = join_path(root, _get_string("[tool.tensor]", tool, "package-dir"))
         if not path.is_dir():
             raise ValueError("The 'package-dir' directory '%s' does not exist." % (path, ))
         return path
@@ -213,7 +218,7 @@ def load_project(path: Path, platform: Platform, exclude: Iterable[str] = ()) ->
     package = _get_string(label, tool, "package")
     _check_name(label, package)
 
-    excluded = {Path(match)
+    excluded = {join_path(root, match)
                 for pattern in (*_merge("exclude"), *exclude)
                 for match in glob.glob(pattern, root_dir=root, recursive=True)}
 

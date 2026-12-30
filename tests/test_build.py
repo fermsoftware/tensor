@@ -115,6 +115,7 @@ class BuildTest(ProjectTestCase):
         self.write("include/value.h", '#include "nested.h"\n')
         self.write("include/nested.h", "#define VALUE 10\n")
         self.changed = []
+        self.project_file = "pyproject.toml"
         self.configure()
 
     def extension_dir(self, *parts, ensure_dir=True):
@@ -147,7 +148,7 @@ class BuildTest(ProjectTestCase):
                 return run_command(command, **kwargs, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             return _run
 
-        options = parse_args(["-C", f"{self.root}/pyproject.toml", self.platform.name.value, "build", *args])
+        options = parse_args(["-C", f"{self.root}/{self.project_file}", self.platform.name.value, "build", *args])
 
         with (patch("tensor.common.compile.run_command", run(compiled, r"(\w+)\.c$")),
               patch("tensor.common.link.run_command", run(linked, r"(\w+)\.(?:pyd|so)$"))):
@@ -211,6 +212,39 @@ class BuildTest(ProjectTestCase):
         self.assertEqual(self.values("pkg._a"), (10, 1, 1))
         self.assertEqual(self.values("pkg._b"), (10, 2, 1))
         self.assertEqual(self.build(), NOTHING)
+
+    def test_compile_parent_directory(self):
+        # The project is in another directory than its source files.
+        files = {path for path in self.root.rglob("*") if path.is_file()}
+        self.write("packages/python/src/core.c", SHARED.replace("SHARED", "OTHER").replace("shared", "other"))
+        self.write("packages/python/pyproject.toml", """
+            [project]
+            name = "pkg"
+            version = "1.0"
+            [tool.tensor]
+            package = "pkg"
+            sources = ["../../src/*.c", "src/core.c"]
+            exclude = ["../../src/util.c"]
+            include-dirs = ["../../include"]
+            [[tool.tensor.extensions]]
+            name = "pkg._core"
+            sources = ["../../src/core.c"]
+        """)
+        self.project_file = "packages/python/pyproject.toml"
+
+        self.assertEqual(self.build(), (["core", "core", "shared"], ["_core"]))
+        self.assertEqual(self.values("pkg._core"), (10, 0, 1))
+        self.assertEqual(self.build(), NOTHING)
+        self.change("include/nested.h", "#define VALUE 11\n")
+        self.assertEqual(self.build()[1], ["_core"])
+        self.assertEqual(self.values("pkg._core"), (11, 0, 1))
+
+        # Everything was written to the build directory
+        build = self.root.joinpath("build")
+        new = {path for path in self.root.rglob("*") if path.is_file() and build not in path.parents} - files
+        self.assertEqual({path.relative_to(self.root).as_posix() for path in new},
+                         {"packages/python/src/core.c", "packages/python/pyproject.toml"})
+        self.assertTrue(build.joinpath("objects/shared/__/__/src").is_dir())
 
     def test_link(self):
         # Only the selected module
