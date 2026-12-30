@@ -9,7 +9,6 @@ permissions:
   contents: read
 
 jobs:
-  # `main` requires the test jobs below, so they must always run. They skip their steps instead.
   changes:
     name: Find changed code
     runs-on: ubuntu-latest
@@ -35,6 +34,7 @@ jobs:
           fi
           echo "code=$code" | tee -a "$GITHUB_OUTPUT"
 
+  # `main` requires these jobs, so they must always run. They skip their steps instead.
   test:
     name: Test (${{ matrix.os }}, Python ${{ matrix.python-version }})
     needs: changes
@@ -73,9 +73,11 @@ jobs:
         if: needs.changes.outputs.code == 'true'
         run: python -m unittest discover tests
 
+  # `main` does not require these jobs, because GitHub often has no free macOS runner. A release does.
   test-apple:
     name: Test (${{ matrix.platform }} build)
     needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: macos-latest
     timeout-minutes: 45
 
@@ -90,20 +92,16 @@ jobs:
 
     steps:
       - name: Check out the repository
-        if: needs.changes.outputs.code == 'true'
         uses: actions/checkout@v7
 
       - name: Set up Python 3.14
-        if: needs.changes.outputs.code == 'true'
         uses: actions/setup-python@v7
         with:
           python-version: "3.14"
 
       - name: Install dependencies
-        if: needs.changes.outputs.code == 'true'
         run: python -m pip install -r requirements.txt
 
       # Downloads and builds CPython.
       - name: Run the ${{ matrix.platform }} test
-        if: needs.changes.outputs.code == 'true'
         run: python -m unittest discover tests -p test_apple.py -k ${{ matrix.test }} -v
