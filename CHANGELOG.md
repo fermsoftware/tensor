@@ -9,7 +9,7 @@
 First release.
 
 - Build C extensions for Windows, Linux, macOS, Android and iOS.
-- Support CPython 3.12 to 3.16, and the stable ABI.
+- Support CPython 3.12 to 3.16 (3.15 on Windows), and the stable ABI.
 - Test that the built extensions can be imported.
 - Package them as a wheel, zip or tar file.
 

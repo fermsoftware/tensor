@@ -272,7 +272,7 @@ The following commands are available:
 | test      | Check that the built Python C extensions can be imported           |
 
 > [!WARNING]
-> The `test` command is not available for Android.
+> The `test` command is not available for Android and iOS.
 
 #### Platform Options
 
@@ -355,6 +355,7 @@ The following options are available for the `build` command:
 
 > [!NOTE]
 > - Android needs CPython 3.13 or later. iOS needs 3.15 or later, and builds for 3.15 by default.
+> - CPython 3.16 is still in development, and extensions cannot be built for it on Windows yet.
 > - A project directory holds one CPython version. To build for another one, use another directory,
 >   or remove `.cpython`, `cross-build` and `.extensions` first.
 
