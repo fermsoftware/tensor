@@ -37,6 +37,7 @@ Argument order: `tensor [GLOBAL] PLATFORM [PLATFORM OPTIONS] COMMAND [COMMAND OP
 | Add, rename or remove a CLI option | `change-cli-option` |
 | Check a change | `verify-changes` |
 | Review, branch, commit or push | `git-review-commit-push` |
+| Write the changelog | `write-changelog` |
 
 ## Architecture
 
