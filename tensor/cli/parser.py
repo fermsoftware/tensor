@@ -162,7 +162,7 @@ def add_package_options(parser: argparse.ArgumentParser) -> None:
         "--package-dest", type=UserPath, default=None, metavar="PATH", help="Destination path for the created package."
     )
     parser.add_argument(
-        "--manylinux", type=Manylinux, default=Manylinux.Manylinux_2_28, metavar="MANYLINUX", help="Linux standard to target for building Python C extensions."
+        "--manylinux", type=Manylinux, default=None, metavar="MANYLINUX", help="Linux standard that the package must comply with. By default, the oldest one it supports is used."
     )
     parser.add_argument(
         "--format", type=PackageFormat, default=PackageFormat.Wheel, metavar="FORMAT", help="Format for packaging the built extensions (e.g., wheel, tar.gz, zip)."

@@ -374,18 +374,23 @@ The following options are available for the `clean` command:
 
 The following options are available for the `package` command:
 
-| Option                     | Description                                        |
-| -------------------------- | -------------------------------------------------- |
-| `-a`, `--arch   ARCH`      | Target architectures to package                    |
-| `--package-dest PATH`      | Destination path for the created package           |
-| `--manylinux    MANYLINUX` | Linux standard to target, such as `manylinux_2_28` |
-| `--format       FORMAT`    | Package format: `wheel`, `zip` or `tar`            |
+| Option                     | Description                                         |
+| -------------------------- | --------------------------------------------------- |
+| `-a`, `--arch   ARCH`      | Target architectures to package                     |
+| `--package-dest PATH`      | Destination path for the created package            |
+| `--manylinux    MANYLINUX` | Linux standard to require, such as `manylinux_2_28` |
+| `--format       FORMAT`    | Package format: `wheel`, `zip` or `tar`             |
 
 Example:
 
 ```bash
-tensor --verbose 3 Linux package --arch x86_64 --format wheel --manylinux manylinux_2_28
+tensor --verbose 3 Linux package --arch x86_64 --format wheel
 ```
+
+> [!NOTE]
+> Linux packages are checked with [auditwheel](https://github.com/pypa/auditwheel) and tagged with the oldest `manylinux` standard they support, so they can only be created on Linux.
+> With `--manylinux`, the command fails if the package does not comply with that standard.
+> To support older distributions, build on one, such as in a [manylinux container](https://github.com/pypa/manylinux), or with an older `--sysroot`.
 
 ##### Test Options
 

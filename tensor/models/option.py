@@ -204,8 +204,9 @@ class PackageOption(BaseOption):
     #: The destination path for the created package.
     package_dest: UserPath
 
-    #: Linux standard to target.
-    manylinux: Manylinux
+    #: Linux standard that the package must comply with, or `None` to use the
+    #: oldest one it supports.
+    manylinux: Manylinux | None
 
     #: Output package format.
     format: PackageFormat
