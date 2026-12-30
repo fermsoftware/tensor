@@ -7,7 +7,7 @@ from typing import Iterable
 
 from packaging.version import Version
 
-from ..models import ExtensionConfig, Platform, ProjectConfig
+from ..models import Arch, ExtensionConfig, Platform, ProjectConfig
 
 
 #: The settings that extension modules can also have individually.
@@ -86,6 +86,18 @@ def _find_sources(label: str, root: Path, patterns: Iterable[str], excluded: set
             raise ValueError("'%s' in %s is not supported. Only '.c' files can be compiled." % (source, label))
 
     return sources
+
+
+def _get_archs(label: str, table: dict[str, object]) -> list[Arch]:
+    names = _get_strings(label, table, "arch")
+
+    for name in names:
+        if name not in list(Arch):
+            raise ValueError(
+                "'%s' in %s is not a valid architecture. Choose from: %s." % (name, label, ", ".join(a.value for a in Arch))
+            )
+
+    return [Arch(name) for name in names]
 
 
 def _read_version(root: Path, project: dict[str, object], tool: dict[str, object]) -> str:
@@ -190,7 +202,7 @@ def load_project(path: Path, platform: Platform, exclude: Iterable[str] = ()) ->
     _check_table(label, tool, _TOOL_KEYS)
 
     for key in _PLATFORM_KEYS:
-        _check_table(f"[tool.tensor.{key}]", tool.get(key, {}), ("exclude", *_BUILD_KEYS))
+        _check_table(f"[tool.tensor.{key}]", tool.get(key, {}), ("arch", "exclude", *_BUILD_KEYS))
 
     platform_key = platform.value.lower()
     platform_table = tool.get(platform_key, {})
@@ -252,4 +264,5 @@ def load_project(path: Path, platform: Platform, exclude: Iterable[str] = ()) ->
                          package_data=_find_package_data(root, tool),
                          shared=shared,
                          extensions=extensions,
+                         archs=_get_archs(f"[tool.tensor.{platform_key}]", platform_table),
                          metadata=project)

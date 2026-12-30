@@ -127,6 +127,41 @@ class ParserTest(ProjectTestCase):
             self.assertEqual(arch(platform, "clean", "--arch", "x86", "x86_64", "armv7a", "arm64"),
                              (Arch.x86, Arch.x86_64, Arch.armv7a, Arch.arm64))
 
+    def test_project_arch(self):
+        content = self.project_file.read_text(encoding="utf-8")
+        self.write("pyproject.toml", content + """
+            [tool.tensor.linux]
+            arch = ["x86_64", "arm64"]
+            [tool.tensor.windows]
+            arch = ["armv7a"]
+            [tool.tensor.ios]
+            arch = ["x86_64"]
+            [tool.tensor.android]
+            arch = ["all"]
+        """)
+
+        def arch(*args):
+            return self.parse(*args).arch
+
+        for command in ("build", "package"):
+            with self.subTest(command=command):
+                self.assertEqual(arch("Linux", command), (Arch.x86_64, Arch.arm64))
+                self.assertEqual(arch("Android", command), Arch.All)
+                self.assertEqual(arch("macOS", command), Arch.All)
+                # The command line comes first
+                self.assertEqual(arch("Linux", command, "--arch", "x86"), (Arch.x86,))
+                self.assertEqual(arch("Linux", command, "--arch", "all"), Arch.All)
+                self.assertEqual(arch("Windows", command, "--arch", "x86"), (Arch.x86,))
+
+                self.assertError(r"'arch' in \[tool.tensor.windows\]: 'armv7a' is not supported for Windows",
+                                 "Windows", command)
+                self.assertError("'x86_64' is not supported for iOS without --simulator", "iOS", command)
+                self.assertEqual(arch("iOS", "--simulator", command), (Arch.x86_64,))
+
+        # `test` uses the architecture of this machine, and `clean` does not read the project
+        self.assertEqual(arch("Linux", "test"), Arch.All)
+        self.assertEqual(arch("Linux", "clean"), Arch.All)
+
     def test_build(self):
         options = self.parse("Linux", "build")
         self.assertEqual(options.module, ["pkg._core", "pkg._util"])

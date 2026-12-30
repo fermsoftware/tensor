@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from support import ProjectTestCase
-from tensor.models import Platform
+from tensor.models import Arch, Platform
 from tensor.utils import load_project
 
 
@@ -214,6 +214,22 @@ class ProjectTest(ProjectTestCase):
                 self.assertEqual(len(shared.sources), sources)
                 self.assertEqual(shared.define_macros, macros)
                 self.assertEqual(shared.libraries, libraries)
+
+    def test_archs(self):
+        def archs(value, platform=Platform.Linux):
+            return self.load(PROJECT + TOOL + f"[tool.tensor.linux]\narch = {value}\n" + CORE, platform).archs
+
+        self.assertEqual(self.load(PROJECT + TOOL + CORE).archs, [])
+        self.assertEqual(archs('[]'), [])
+        self.assertEqual(archs('["x86_64", "arm64"]'), [Arch.x86_64, Arch.arm64])
+        self.assertEqual(archs('["all"]'), [Arch.All])
+        # Only for its own platform
+        self.assertEqual(archs('["x86_64"]', Platform.Windows), [])
+
+        self.assertRaisesRegex(ValueError, r"'mips' in \[tool.tensor.linux\] is not a valid arch", archs, '["mips"]')
+        self.assertRaisesRegex(ValueError, "must be a list", archs, '"x86_64"')
+        # Every platform supports different ones
+        self.assertRaisesRegex(ValueError, "unknown keys: arch", self.load, PROJECT + TOOL + 'arch = ["x86"]\n' + CORE)
 
     def test_package_dir(self):
         def package_dir(line=""):

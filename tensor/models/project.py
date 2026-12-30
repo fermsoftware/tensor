@@ -1,6 +1,8 @@
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .arch import Arch
+
 
 @dataclass(frozen=True, slots=True)
 class ExtensionConfig:
@@ -40,7 +42,7 @@ class ProjectConfig:
 
     def __init__(self, root: Path, name: str, version: str, package: str, *, package_dir: Path | None,
                  package_data: list[tuple[Path, str]], shared: ExtensionConfig,
-                 extensions: list[ExtensionConfig], metadata: dict[str, object]) -> None:
+                 extensions: list[ExtensionConfig], archs: list[Arch], metadata: dict[str, object]) -> None:
         #: The directory containing `pyproject.toml`.
         self.root = root
 
@@ -64,6 +66,9 @@ class ProjectConfig:
 
         #: The extension modules.
         self.extensions = extensions
+
+        #: The architectures to build and package by default. All of them if empty.
+        self.archs = archs
 
         #: The `[project]` table.
         self.metadata = metadata
