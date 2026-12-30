@@ -9,8 +9,35 @@ permissions:
   contents: read
 
 jobs:
+  # `main` requires the test jobs below, so they must always run. They skip their steps instead.
+  changes:
+    name: Find changed code
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.find.outputs.code }}
+
+    steps:
+      # The merge commit of the pull request and its parents.
+      - name: Check out the repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      # Everything counts as code, except Markdown files and `.claude/`. A release always runs the tests.
+      - name: Find changed code
+        id: find
+        run: |
+          code=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
+              git diff --quiet HEAD^1 HEAD -- . ':(exclude,glob)**/*.md' ':(exclude).claude'; then
+            code=false
+          fi
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
+
   test:
     name: Test (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    needs: changes
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
 
@@ -22,28 +49,33 @@ jobs:
 
     steps:
       - name: Check out the repository
+        if: needs.changes.outputs.code == 'true'
         uses: actions/checkout@v7
 
       - name: Set up Python ${{ matrix.python-version }}
+        if: needs.changes.outputs.code == 'true'
         uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
 
       - name: Install dependencies
+        if: needs.changes.outputs.code == 'true'
         run: python -m pip install -r requirements.txt
 
       # Ubuntu blocks the sandbox of the installer tests, which then skip themselves.
       - name: Allow the installer test sandbox
-        if: runner.os == 'Linux'
+        if: needs.changes.outputs.code == 'true' && runner.os == 'Linux'
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           unshare --map-root-user --mount true
 
       - name: Run tests
+        if: needs.changes.outputs.code == 'true'
         run: python -m unittest discover tests
 
   test-apple:
     name: Test (${{ matrix.platform }} build)
+    needs: changes
     runs-on: macos-latest
     timeout-minutes: 45
 
@@ -58,16 +90,20 @@ jobs:
 
     steps:
       - name: Check out the repository
+        if: needs.changes.outputs.code == 'true'
         uses: actions/checkout@v7
 
       - name: Set up Python 3.14
+        if: needs.changes.outputs.code == 'true'
         uses: actions/setup-python@v7
         with:
           python-version: "3.14"
 
       - name: Install dependencies
+        if: needs.changes.outputs.code == 'true'
         run: python -m pip install -r requirements.txt
 
       # Downloads and builds CPython.
       - name: Run the ${{ matrix.platform }} test
+        if: needs.changes.outputs.code == 'true'
         run: python -m unittest discover tests -p test_apple.py -k ${{ matrix.test }} -v
