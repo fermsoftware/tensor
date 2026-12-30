@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased](changelogs/unreleased.md)
+## [0.2.0](changelogs/0.2.0.md) - 2026-12-30
 
 - [`3682e6e`][3682e6e] Set the default architectures of each platform with `arch` in `pyproject.toml`.
 
