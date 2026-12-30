@@ -347,7 +347,7 @@ The following options are available for the `build` command:
 | `-U`, `--undefine MACRO`    | Undefine a macro                                               |
 | `-I`, `--include-dirs PATH` | Additional header search directories                           |
 | `-E`, `--exclude PATTERN`   | Exclude source files or directories                            |
-| `--py-limited-api`          | Support `--cpython-version` and all later versions             |
+| `--py-limited-api VERSION`  | Support this Python version and later (default: `3.9`)         |
 
 > [!NOTE]
 > If the `--module` option is not specified, all available extension modules 
@@ -358,6 +358,11 @@ The following options are available for the `build` command:
 > - CPython 3.16 is still in development, and extensions cannot be built for it on Windows yet.
 > - A project directory holds one CPython version. To build for another one, use another directory,
 >   or remove `.cpython`, `cross-build` and `.extensions` first.
+
+> [!NOTE]
+> `--py-limited-api` builds one package for Python 3.9 and later, whatever `--cpython-version` is. To start from a later version, add it, such as `--py-limited-api 3.12`. Without this option, the package only supports the version it was built with.
+> The C code can only use the [limited API](https://docs.python.org/3/c-api/stable.html) of the oldest version.
+> `test` only imports the modules with the CPython they were built with, so also try the package with the oldest version.
 
 ##### Clean Options
 

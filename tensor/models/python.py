@@ -1,7 +1,7 @@
 
 import sys
 
-from ..configs import PYTHON_STABLE_ABI_TAG
+from ..configs import LIMITED_API_TAG_MAP, PYTHON_STABLE_ABI_TAG
 
 
 class PythonConfig:
@@ -9,12 +9,13 @@ class PythonConfig:
     A :class:`PythonConfig` instance represents the configuration of Python.
     """
 
-    def __init__(self, *, py_limited_api: bool = False):
+    def __init__(self, *, py_limited_api: str | None = None):
         """
         Initializes a :class:`PythonConfig` instance.
 
         :param py_limited_api:
-            Whether the C extension is built with the limited API.
+            The oldest Python version that the C extension supports, or `None`
+            if it is not built with the limited API.
         :param build_dir:
             The directory where the host Python interpreter are stored.
         """
@@ -34,12 +35,14 @@ class PythonConfig:
     @property
     def cpython_tag(self) -> str:
         """
-        Returns the CPython tag for the host Python interpreter.
+        Returns the CPython tag of the version that the C extension is built for.
         """
 
         from ..python.utils import get_cpython_tag
 
-        #: Stable ABI builds support the version they were built with and later.
+        #: Stable ABI builds support this version and later.
+        if self.py_limited_api:
+            return LIMITED_API_TAG_MAP[self.py_limited_api]
         return get_cpython_tag(self.version)
 
     @property

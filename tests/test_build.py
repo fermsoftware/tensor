@@ -185,6 +185,18 @@ class BuildTest(ProjectTestCase):
         self.change("src/core.c", '#include "missing.h"\n')
         self.assertRaisesRegex(RuntimeError, r"Failed to compile '.*core\.c'", self.build)
 
+    def test_limited_api(self):
+        api = "#ifdef Py_LIMITED_API\n#define API Py_LIMITED_API\n#else\n#define API 0\n#endif\n"
+        self.write("src/core.c", api + (MODULE % "_core").replace("MACRO, shared", "API, shared"))
+
+        self.build()
+        self.assertEqual(self.values("pkg._core"), (10, 0, 1))
+        # Everything is built again for another version
+        self.assertEqual(self.build("--cpython-version", "3.12", "--py-limited-api"), EVERYTHING)
+        self.assertEqual(self.values("pkg._core"), (10, 0x03090000, 1))
+        self.assertEqual(self.build("--cpython-version", "3.12", "--py-limited-api", "3.12"), EVERYTHING)
+        self.assertEqual(self.values("pkg._core"), (10, 0x030C0000, 1))
+
     def test_compile_same_source(self):
         # Two extensions can use one file with different macros.
         source = (MODULE % "NAME").replace("PyInit_NAME", "INIT(NAME)")

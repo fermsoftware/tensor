@@ -35,7 +35,7 @@ def make_extensions(platform: PlatformBase, options: TargetOption) -> tuple[Exte
     undef_macros = parse_undefines(options.undefine)
 
     if py_limited_api:
-        define_macros.append(("Py_LIMITED_API", get_py_limited_api(options.cpython_version)))
+        define_macros.append(("Py_LIMITED_API", get_py_limited_api(py_limited_api)))
 
     libraries = list(shared.libraries)
     library_dirs = list(shared.library_dirs)
@@ -45,7 +45,7 @@ def make_extensions(platform: PlatformBase, options: TargetOption) -> tuple[Exte
     #: on Linux do not even have it as a shared library.
     if platform.name not in (Platform.macOS, Platform.Linux):
         library_dirs.append(platform.python_library_dir(cross_build_dir))
-        libraries.append(platform.python_library_name(cross_build_dir, py_limited_api))
+        libraries.append(platform.python_library_name(cross_build_dir, bool(py_limited_api)))
 
     def _make_extension(config: ExtensionConfig) -> Extension:
         #: The settings of the extension itself come before the shared ones.
@@ -63,7 +63,7 @@ def make_extensions(platform: PlatformBase, options: TargetOption) -> tuple[Exte
             define_macros=[*define_macros, *(parse_defines(config.define_macros) if own else [])],
             undef_macros=undef_macros,
             export_symbols=(f"PyInit_{symbol}", ),
-            py_limited_api=py_limited_api
+            py_limited_api=bool(py_limited_api)
         )
 
     return _make_extension(shared), [_make_extension(config) for config in project.extensions

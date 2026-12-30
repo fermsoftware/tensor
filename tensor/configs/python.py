@@ -14,6 +14,10 @@ PYTHON_MAX_VERSION = "3.16"
 #: The Python version to build for by default.
 PYTHON_DEFAULT_VERSION = "3.14"
 
+#: The oldest Python version that extensions built with the limited API can support.
+#: It is also the default.
+PYTHON_LIMITED_API_MIN_VERSION = "3.9"
+
 #: The first CPython version that can be built for each platform, if it is not
 #: `PYTHON_MIN_VERSION`. For iOS, older ones have another directory layout.
 PYTHON_PLATFORM_MIN_VERSIONS = {
@@ -38,6 +42,13 @@ _PY_MAX_VER_MINOR = _split_python_version(PYTHON_MAX_VERSION)
 CPYTHON_TAG_MAP  = {
     f"{PYTHON_STABLE_ABI}.{minor}": f"cp{PYTHON_STABLE_ABI}{minor}"
     for minor in range(_PY_MIN_VER_MINOR, _PY_MAX_VER_MINOR + 1)
+}
+
+#: The same mapping for extensions built with the limited API, which can support
+#: older versions than the CPython they are built with.
+LIMITED_API_TAG_MAP = {
+    f"{PYTHON_STABLE_ABI}.{minor}": f"cp{PYTHON_STABLE_ABI}{minor}"
+    for minor in range(_split_python_version(PYTHON_LIMITED_API_MIN_VERSION), _PY_MAX_VER_MINOR + 1)
 }
 
 #: The URL to clone the CPython source code repository.

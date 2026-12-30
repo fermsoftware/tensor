@@ -172,7 +172,7 @@ class ParserTest(ProjectTestCase):
         self.assertFalse(options.debug)
         self.assertFalse(options.perf)
         self.assertEqual((options.define, options.undefine, options.include_dirs), ([], [], []))
-        self.assertFalse(options.py_options.py_limited_api)
+        self.assertIsNone(options.py_options.py_limited_api)
 
         options = self.parse("Linux", "build", "-m", "_util", "-j", "4", "-g", "--perf", "--optimize", "O3",
                              "--cpython-source", "httpx", "--cpython-dest", "a",
@@ -189,7 +189,20 @@ class ParserTest(ProjectTestCase):
         self.assertEqual(options.undefine, ["C"])
         self.assertEqual(options.include_dirs, ["d", "e"])
         self.assertEqual(options.cpython_version, "3.12")
-        self.assertTrue(options.py_options.py_limited_api)
+        self.assertEqual(options.py_options.py_limited_api, "3.9")
+
+        def limited_api(*args):
+            return self.parse("Linux", "build", *args).py_options.py_limited_api
+
+        # Older than every CPython that can be built
+        self.assertEqual(limited_api("--py-limited-api"), "3.9")
+        self.assertEqual(limited_api("--py-limited-api", "3.9"), "3.9")
+        self.assertEqual(limited_api("--py-limited-api", "3.14"), "3.14")
+        self.assertEqual(limited_api("--py-limited-api", "3.10", "--cpython-version", "3.12"), "3.10")
+        self.assertEqual(limited_api("--py-limited-api", "3.12", "--cpython-version", "3.12"), "3.12")
+        self.assertError("--py-limited-api 3.13 needs --cpython-version 3.13 or later", "Linux", "build",
+                         "--py-limited-api", "3.13", "--cpython-version", "3.12")
+        self.assertError("--py-limited-api: invalid choice", "Linux", "build", "--py-limited-api", "3.8")
 
         # Values of an earlier call are not kept
         self.assertEqual(self.parse("Linux", "build").define, [])
