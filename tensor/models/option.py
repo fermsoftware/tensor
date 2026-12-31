@@ -92,8 +92,9 @@ class PythonOption:
     extensions for Python, such as whether to use the stable ABI.
     """
 
-    #: Flag indicating whether to use the stable ABI for Python extensions.
-    py_limited_api: bool
+    #: The oldest Python version to support with the stable ABI, or `None` to
+    #: support only the version that the extensions are built with.
+    py_limited_api: str | None
 
 
 @dataclass(slots=True)

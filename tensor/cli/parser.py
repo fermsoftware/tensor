@@ -39,7 +39,9 @@ from ..configs import (
     PYPROJECT_FILE,
     CROSS_BUILD_DIR,
     CPYTHON_TAG_MAP,
+    LIMITED_API_TAG_MAP,
     PYTHON_DEFAULT_VERSION,
+    PYTHON_LIMITED_API_MIN_VERSION,
     PYTHON_PLATFORM_MIN_VERSIONS
 )
 from ..utils import load_project
@@ -133,7 +135,7 @@ def add_build_options(parser: argparse.ArgumentParser) -> None:
         "-E", "--exclude", action="append", default=[], metavar="PATH", help="Pattern of source files or directories to exclude."
     )
     parser.add_argument(
-        "--py-limited-api", action="store_true", help="Build Python C extensions with limited API support."
+        "--py-limited-api", nargs="?", choices=LIMITED_API_TAG_MAP, const=PYTHON_LIMITED_API_MIN_VERSION, default=None, metavar="VERSION", help=f"Build with the limited API, to support this Python version and later. Without a version, {PYTHON_LIMITED_API_MIN_VERSION} is used."
     )
 
 
@@ -432,7 +434,14 @@ def parse_args(argv: list[str] | None = None) -> BaseOption:
         elif versions.index(args.cpython_version) < versions.index(min_version):
             parser.error(f"building for {platform} needs --cpython-version {min_version} or later")
 
-        _update({ "py_options": PythonOption(_pop("py_limited_api")) })
+        py_limited_api = _pop("py_limited_api")
+        if py_limited_api:
+            #: The header files do not have the API of later versions.
+            versions = list(LIMITED_API_TAG_MAP)
+            if versions.index(py_limited_api) > versions.index(args.cpython_version):
+                parser.error(f"--py-limited-api {py_limited_api} needs --cpython-version {py_limited_api} or later")
+
+        _update({ "py_options": PythonOption(py_limited_api) })
 
     elif command == ArgCommand.Clean:
         cls = CleanOption

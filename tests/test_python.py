@@ -9,7 +9,7 @@ from support import ProjectTestCase, WINDOWS
 from tensor.android.build import make_android
 from tensor.apple.build import make_apple
 from tensor.linux.build import make_linux
-from tensor.models import CPythonDownloadMethod
+from tensor.models import CPythonDownloadMethod, PythonConfig
 from tensor.python import build_native_python, check_cpython_version, download_cpython, is_python_built
 from tensor.windows.build import make_windows
 
@@ -66,6 +66,19 @@ class PythonTest(ProjectTestCase):
         # The interpreter can be older than the source code, if only that was replaced
         check("3.14", host="3.14")
         self.assertRaisesRegex(ValueError, "already has CPython 3.16, not 3.14", check, "3.14", host="3.16")
+
+    def test_tags(self):
+        def tags(version, py_limited_api=None):
+            with patch("tensor.python.utils.get_python_host_version", return_value=version):
+                config = PythonConfig(py_limited_api=py_limited_api)
+                return config.cpython_tag, config.soabi_tag
+
+        self.assertEqual(tags("3.12"), ("cp312", "cp312"))
+        self.assertEqual(tags("3.14", "3.14"), ("cp314", "abi3"))
+        self.assertEqual(tags("3.14", "3.9"), ("cp39", "abi3"))
+        self.assertEqual(tags("3.12", "3.10"), ("cp310", "abi3"))
+
+        self.assertRaisesRegex(ValueError, "not supported", tags, "3.9")
 
     def test_interrupted_build(self):
         for name, function in (("linux", make_linux), ("android", make_android), ("apple", make_apple)):
