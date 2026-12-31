@@ -337,6 +337,7 @@ The following options are available for the `build` command:
 | `-m`, `--module MODULE`     | Extension modules to build, such as `_core`                    |
 | `-a`, `--arch ARCH`         | Target architectures: `x86`, `x86_64`, `armv7a` or `arm64`     |
 | `--cpython-version VERSION` | CPython version: `3.12` to `3.16` (default: `3.14`)            |
+| `--python-inplace`          | Use the installed Python instead of downloading CPython        |
 | `--cpython-source METHOD`   | CPython download method: `git`, `curl` or `httpx`              |
 | `--cpython-dest PATH`       | Destination directory for CPython source                       |
 | `--optimize LEVEL`          | Optimization level: `O0`, `O1`, `O2`, `O3`, `Osize` or `Ofast` |
@@ -358,6 +359,11 @@ The following options are available for the `build` command:
 > - CPython 3.16 is still in development, and extensions cannot be built for it on Windows yet.
 > - A project directory holds one CPython version. To build for another one, use another directory,
 >   or remove `.cpython`, `cross-build` and `.extensions` first.
+
+> [!NOTE]
+> `--python-inplace` builds with the Python that runs tensor, so nothing is downloaded and the build takes seconds.
+> It only works for the platform and architecture of that Python, which needs its header files, such as from `python3-dev` on Ubuntu.
+> `test` uses the same Python. `package` does not change.
 
 > [!NOTE]
 > `--py-limited-api` builds one package for Python 3.9 and later, whatever `--cpython-version` is. To start from a later version, add it, such as `--py-limited-api 3.12`. Without this option, the package only supports the version it was built with.

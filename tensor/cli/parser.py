@@ -44,7 +44,8 @@ from ..configs import (
     PYTHON_LIMITED_API_MIN_VERSION,
     PYTHON_PLATFORM_MIN_VERSIONS
 )
-from ..utils import load_project
+from ..python import check_inplace_python, get_inplace_arch, get_inplace_version
+from ..utils import detect_platform, load_project
 
 
 #: The architectures that each platform supports.
@@ -103,6 +104,9 @@ def add_build_options(parser: argparse.ArgumentParser) -> None:
 
     parser.add_argument(
         "--cpython-version", type=str, choices=CPYTHON_TAG_MAP, default=None, metavar="VERSION", help=f"CPython version to build for. {PYTHON_DEFAULT_VERSION} by default, or the first one that the platform supports."
+    )
+    parser.add_argument(
+        "--python-inplace", action="store_true", help="Build with the Python that runs this tool, instead of downloading and building CPython. Only for the platform and architecture of that Python."
     )
     parser.add_argument(
         "--cpython-source", type=CPythonDownloadMethod, default=CPythonDownloadMethod.Git, metavar="METHOD", help="Method to download the CPython source code."
@@ -426,6 +430,26 @@ def parse_args(argv: list[str] | None = None) -> BaseOption:
     if command == ArgCommand.Build:
         cls = BuildOption
 
+        python_inplace = _pop("python_inplace")
+        if python_inplace:
+            if platform != detect_platform():
+                parser.error(f"--python-inplace cannot build for {platform} on {detect_platform()}")
+            try:
+                check_inplace_python()
+            except ValueError as e:
+                parser.error(f"--python-inplace: {e}")
+
+            version, python_arch = get_inplace_version(), get_inplace_arch()
+            if args.cpython_version not in (None, version):
+                parser.error(f"--python-inplace uses Python {version}, not {args.cpython_version}")
+            if requested is not None and arch != (python_arch, ):
+                parser.error(f"--python-inplace can only build for {python_arch.value}")
+
+            args.cpython_version = version
+            #: Also instead of the architectures in `pyproject.toml`.
+            requested = (python_arch, )
+            _update({ "arch": requested })
+
         #: The versions are in ascending order.
         versions = list(CPYTHON_TAG_MAP)
         min_version = PYTHON_PLATFORM_MIN_VERSIONS.get(platform, versions[0])
@@ -441,7 +465,7 @@ def parse_args(argv: list[str] | None = None) -> BaseOption:
             if versions.index(py_limited_api) > versions.index(args.cpython_version):
                 parser.error(f"--py-limited-api {py_limited_api} needs --cpython-version {py_limited_api} or later")
 
-        _update({ "py_options": PythonOption(py_limited_api) })
+        _update({ "py_options": PythonOption(py_limited_api, python_inplace) })
 
     elif command == ArgCommand.Clean:
         cls = CleanOption

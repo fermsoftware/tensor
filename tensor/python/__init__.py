@@ -12,6 +12,12 @@ else:
 
 from .build import build_native_python
 from .downloader import download_cpython
+from .inplace import (
+    check_inplace_python,
+    get_inplace_arch,
+    get_inplace_library_dir,
+    get_inplace_version
+)
 from .utils import (
     is_python_configured,
     is_python_built,

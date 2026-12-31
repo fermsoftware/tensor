@@ -96,6 +96,10 @@ class PythonOption:
     #: support only the version that the extensions are built with.
     py_limited_api: str | None
 
+    #: Whether to build with the Python that runs this tool, instead of
+    #: downloading and building CPython.
+    python_inplace: bool
+
 
 @dataclass(slots=True)
 class BaseOption:

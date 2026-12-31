@@ -1,6 +1,7 @@
 
 import re
 import sys
+import sysconfig
 
 from abc import ABC, abstractmethod
 from pathlib import Path
@@ -18,6 +19,7 @@ from ..utils import (
     ensure_dir as _ensure_dir,
     read_manifest,
 )
+from ..python import get_inplace_library_dir
 
 
 if sys.platform == "win32":
@@ -50,6 +52,7 @@ class PlatformBase(ABC):
     def __init__(self, arch: Arch, *args, **kwargs):
         self.arch = arch
         self._compiler = kwargs.pop("compiler")
+        self._python_inplace = kwargs.get("python_inplace", False)
 
     @property
     def compiler(self) -> CompilerBase:
@@ -98,6 +101,8 @@ class PlatformBase(ABC):
         return _ensure_dir(path) if ensure_dir else path
 
     def python_include_dir(self, build_dir: Path = CROSS_BUILD_DIR) -> list[str]:
+        if self._python_inplace:
+            return [sysconfig.get_path("include")]
         if sys.platform == "win32":
             #: CPython 3.13 writes `pyconfig.h` next to the interpreter.
             return [*_win_include_dirs(build_dir), self.python_library_dir(build_dir)]
@@ -114,6 +119,8 @@ class PlatformBase(ABC):
         return _unix_include_dirs(include_dir)
 
     def python_library_dir(self, build_dir: Path = CROSS_BUILD_DIR) -> str:
+        if self._python_inplace:
+            return str(get_inplace_library_dir())
         lib_name = "" if sys.platform == "win32" else "lib"
         if sys.platform == "darwin" and self.name == Platform.iOS:
             # iOS Python framework libraries are stored under the host-specific framework directory.
@@ -159,7 +166,9 @@ class PlatformBase(ABC):
         return lib_name
 
     def abi_tag(self, build_dir: Path = CROSS_BUILD_DIR, py_limited_api: bool = False) -> str:
-        if sys.platform == "win32":
+        if self._python_inplace:
+            suffix, soabi = sysconfig.get_config_var("EXT_SUFFIX"), sysconfig.get_config_var("SOABI")
+        elif sys.platform == "win32":
             suffix, soabi = _win_abi_config(build_dir)
             if suffix:
                 #: The native interpreter reports its own architecture, such as

@@ -35,6 +35,13 @@ class AppleTest(ProjectTestCase):
         self.tensor("macOS", "package", "--arch", "arm64")
         self.assertEqual(self.wheels(), ["example-1.0-cp314-cp314-macosx_11_0_arm64.whl"])
 
+    def test_macos_inplace(self):
+        self.tensor("macOS", "build", "--python-inplace")
+        self.tensor("macOS", "test", "--arch", "arm64")
+        self.tensor("macOS", "package", "--arch", "arm64")
+        self.assertEqual(self.wheels(), ["example-1.0-cp314-cp314-macosx_11_0_arm64.whl"])
+        self.assertFalse(self.root.joinpath(".cpython").exists())
+
     def test_ios(self):
         # The extension cannot be imported on macOS
         self.tensor("iOS", "build", "--arch", "arm64")
