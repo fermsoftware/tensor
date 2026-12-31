@@ -1,5 +1,7 @@
 """ Tests for creating packages (utils/packer.py). """
 
+import subprocess
+import sys
 import tarfile
 import unittest
 import zipfile
@@ -131,6 +133,23 @@ class PackerTest(ProjectTestCase):
                 "pkg/py.typed",
                 "pkg/sub/__init__.py",
             ])
+
+    def test_twine(self):
+        # The field names in the text must stay as they are.
+        readme = "# My package\n\nmetadata-version: 2.4\n"
+        self.write("README.md", readme)
+        self.project.metadata["readme"] = "README.md"
+        self.build("_core.pyd")
+        wheel = self.pack()
+
+        process = subprocess.run([sys.executable, "-m", "twine", "check", "--strict", str(wheel)],
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+        self.assertEqual(process.returncode, 0, process.stdout)
+
+        with zipfile.ZipFile(wheel) as archive:
+            metadata = archive.read("my_pkg-1.0.dist-info/METADATA").decode()
+        self.assertTrue(metadata.startswith("Metadata-Version: 2.4\n"), metadata)
+        self.assertTrue(metadata.endswith("\n\n" + readme), metadata)
 
     def test_file_name(self):
         self.build("_core.pyd")

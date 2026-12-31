@@ -156,7 +156,10 @@ def make_metadata(project: ProjectConfig) -> bytes:
     raw["requires_dist"] = requires
     raw["provides_extra"] = list(extras)
 
-    return Metadata.from_raw({key: value for key, value in raw.items() if value}).as_rfc822().as_bytes()
+    metadata = Metadata.from_raw({key: value for key, value in raw.items() if value}).as_rfc822().as_bytes()
+
+    #: twine only accepts this spelling. It is the first field, so the README is not changed.
+    return metadata.replace(b"metadata-version", b"Metadata-Version", 1)
 
 
 def make_entry_points(project: ProjectConfig) -> str:
