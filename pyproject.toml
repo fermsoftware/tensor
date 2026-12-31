@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tensor-cext"
-version = "0.3.0"
+version = "0.3.1"
 description = "A tool for building, testing and packaging Python C extensions for Windows, Linux, macOS, Android and iOS."
 authors = [
     { name = "wxrayut" }
