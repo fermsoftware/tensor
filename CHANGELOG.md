@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.1](changelogs/0.3.1.md) - 2026-12-31
+
+- [`4705104`][4705104] Create wheels that pass `twine check`.
+- [`a31eb60`][a31eb60] Leave hidden files, such as `.env`, out of packages.
+- [`1e29ef0`][1e29ef0] Never run a part of a directory name as a shell command in Android, macOS and iOS builds.
+
 ## [0.3.0](changelogs/0.3.0.md) - 2026-12-31
 
 - [`0aac4b4`][0aac4b4] Build with the installed Python instead of downloading CPython, with `--python-inplace`.
@@ -20,6 +26,9 @@ First release.
 - Test that the built extensions can be imported.
 - Package them as a wheel, zip or tar file.
 
+[4705104]: https://github.com/fermsoftware/tensor/commit/4705104a2665dbd4fd9040ae80119535743a2fbb
+[a31eb60]: https://github.com/fermsoftware/tensor/commit/a31eb60a6927778fdd19f548bd34ed2c660da324
+[1e29ef0]: https://github.com/fermsoftware/tensor/commit/1e29ef077acbb131cb526fa704759a758943e4a0
 [0aac4b4]: https://github.com/fermsoftware/tensor/commit/0aac4b4bd4d2b7118552889af09b5bd4917c38d7
 [804bc2c]: https://github.com/fermsoftware/tensor/commit/804bc2c181dbc0b2813e0620bef7af47b1e244af
 [0cce41c]: https://github.com/fermsoftware/tensor/commit/0cce41c8d37968a75815832866953cb1431d50a3
