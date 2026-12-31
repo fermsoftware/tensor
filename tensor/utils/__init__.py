@@ -23,5 +23,7 @@ from .path import (
     remove_dir,
     remove_file,
     is_up_to_date,
+    join_path,
+    relative_path,
     short_path
 )

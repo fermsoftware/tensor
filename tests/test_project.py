@@ -150,11 +150,44 @@ class ProjectTest(ProjectTestCase):
         self.assertRaisesRegex(ValueError, "does not match any file", sources, '["src/*.c", "lib/*.c"]')
         self.assertRaisesRegex(ValueError, "does not match any file", sources, '["src"]')
         self.assertRaisesRegex(ValueError, "Only '.c' files", sources, '["include/pkg.h"]')
-        self.assertRaisesRegex(ValueError, "inside the project", sources, '["../core.c"]')
-        self.assertRaisesRegex(ValueError, "inside the project", sources, '["/src/core.c"]')
+        self.assertRaisesRegex(ValueError, "must be relative", sources, '["/src/core.c"]')
         self.assertRaisesRegex(ValueError, "must be a list", sources, '"src/core.c"')
         self.assertRaisesRegex(ValueError, "must be a list", sources, '[1]')
         self.assertRaisesRegex(ValueError, "must be a list", sources, '[""]')
+
+    def test_parent_directory(self):
+        # The project is in the directory `src/win`.
+        def load(lines, sources='["../core.c"]', exclude=()):
+            path = self.write("src/win/pyproject.toml", PROJECT + TOOL + lines +
+                              f'\n[[tool.tensor.extensions]]\nname = "pkg._core"\nsources = {sources}\n')
+            return load_project(path, Platform.Linux, exclude)
+
+        def shared(lines, **kwargs):
+            return [path.as_posix() for path in load(lines, **kwargs).shared.sources]
+
+        def sources(value):
+            return [path.as_posix() for path in load("", sources=value).extensions[0].sources]
+
+        self.assertEqual(sources('["../core.c"]'), ["../core.c"])
+        self.assertEqual(sources('["../../src/*.c"]'), ["../core.c", "../util.c"])
+        # The same file in another spelling
+        self.assertEqual(sources('["a.c", "../win/a.c", "../../src/win/*.c"]'), ["a.c", "b.c"])
+        self.assertRaisesRegex(ValueError, "does not match any file", sources, '["../missing.c"]')
+
+        # Files of an extension are not shared
+        every = 'sources = ["../**/*.c"]\n'
+        self.assertEqual(shared(every), ["../util.c", "a.c", "b.c"])
+        self.assertEqual(shared(every + 'exclude = ["../util.c"]'), ["a.c", "b.c"])
+        self.assertEqual(shared(every + 'exclude = ["../../src/util.c", "../win/a.c"]'), ["b.c"])
+        self.assertEqual(shared(every, exclude=["../util.c"]), ["a.c", "b.c"])
+        # Excluded directories contain only what is inside of them
+        self.assertEqual(shared(every + 'exclude = ["."]'), ["../util.c"])
+        self.assertEqual(shared('sources = ["../../src/util.c"]\nexclude = ["../win"]'), ["../util.c"])
+        self.assertRaisesRegex(ValueError, "no source files", shared, 'exclude = [".."]')
+
+        self.assertEqual(load('package-dir = "../../include"').package_dir, self.root.joinpath("include"))
+        self.assertEqual([Path(path).resolve() for path in load('include-dirs = ["../../include"]').shared.include_dirs],
+                         [self.root.joinpath("include")])
 
     def test_shared_sources(self):
         def shared(lines, *args):

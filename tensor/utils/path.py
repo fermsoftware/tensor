@@ -1,4 +1,6 @@
 
+import os
+
 from pathlib import Path
 from shutil import rmtree
 from typing import Iterable
@@ -80,6 +82,39 @@ def is_up_to_date(sources: Path | Iterable[Path], output: Path) -> bool:
         return False
     output_mtime = output.stat().st_mtime
     return all(source.exists() and output_mtime >= source.stat().st_mtime for source in sources)
+
+
+def join_path(base: Path, path: Path | str) -> Path:
+    """
+    Joins two paths and removes the `..` parts, so that equal paths compare equal.
+
+    :param base:
+        The absolute path of the base directory.
+    :param path:
+        The path relative to the base directory. It can point outside of it.
+
+    :return:
+        The absolute path.
+    """
+
+    return Path(os.path.normpath(base.joinpath(path)))
+
+
+def relative_path(path: Path, base: Path) -> Path:
+    """
+    Returns the path relative to the base directory.
+
+    :param path:
+        The path to convert.
+    :param base:
+        The absolute path of the base directory.
+
+    :return:
+        The relative path. It only starts with `..` if the path is outside of
+        the base directory, and has no other `..` parts.
+    """
+
+    return Path(os.path.relpath(path, base))
 
 
 def short_path(path: Path, base: Path = CWD) -> str:

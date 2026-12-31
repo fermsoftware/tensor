@@ -106,7 +106,7 @@ name = "mypkg._core"
 sources = ["src/core.c"]
 ```
 
-Paths are relative to the directory containing `pyproject.toml`. `sources`, `exclude` and `include-dirs` accept patterns such as `src/**/*.c`. Only `.c` files can be compiled.
+Paths are relative to the directory containing `pyproject.toml`. `sources`, `exclude` and `include-dirs` accept patterns such as `src/**/*.c`. Paths can point outside of that directory, such as `../../src/*.c`. Only `.c` files can be compiled.
 
 | Key in `[tool.tensor]` | Description                                                                          |
 | ---------------------- | ------------------------------------------------------------------------------------ |

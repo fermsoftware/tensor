@@ -5,6 +5,8 @@ from packaging.requirements import Requirement
 
 from ..models import ProjectConfig
 
+from .path import relative_path
+
 
 #: The content types of README files, by file suffix.
 _CONTENT_TYPES = {
@@ -15,6 +17,20 @@ _CONTENT_TYPES = {
 
 #: The license files to include if the project does not list any.
 _LICENSE_PATTERNS = ("LICEN[CS]E*", "COPYING*", "NOTICE*", "AUTHORS*")
+
+
+def license_dest(path: Path) -> str:
+    """
+    Returns the path of a license file in the `licenses` directory of a wheel.
+
+    :param path:
+        The path relative to the project root.
+
+    :return:
+        The path without its `..` parts, which are not allowed in a wheel.
+    """
+
+    return "/".join(part for part in path.parts if part != "..")
 
 
 def find_license_files(project: ProjectConfig) -> list[Path]:
@@ -28,19 +44,28 @@ def find_license_files(project: ProjectConfig) -> list[Path]:
         The paths, relative to the project root.
 
     :raise ValueError:
-        If a pattern in `license-files` does not match any file.
+        If a pattern in `license-files` does not match any file, or if two files
+        would have the same path in the wheel.
     """
 
     patterns = project.metadata.get("license-files")
     result = []
 
     for pattern in _LICENSE_PATTERNS if patterns is None else patterns:
-        matches = sorted(path.relative_to(project.root) for path in project.root.glob(pattern) if path.is_file())
+        matches = sorted(relative_path(path, project.root) for path in project.root.glob(pattern) if path.is_file())
         if not matches and patterns is not None:
             raise ValueError(
                 "'%s' in 'license-files' does not match any file." % (pattern, )
             )
         result.extend(match for match in matches if match not in result)
+
+    dests = {}
+    for path in result:
+        other = dests.setdefault(license_dest(path), path)
+        if other != path:
+            raise ValueError(
+                "'%s' and '%s' in 'license-files' would have the same path in the wheel." % (other, path)
+            )
 
     return result
 
@@ -101,7 +126,7 @@ def make_metadata(project: ProjectConfig) -> bytes:
         "classifiers": table.get("classifiers"),
         "requires_python": table.get("requires-python"),
         "project_urls": table.get("urls"),
-        "license_files": [path.as_posix() for path in find_license_files(project)],
+        "license_files": [license_dest(path) for path in find_license_files(project)],
         **_read_readme(project)
     }
 

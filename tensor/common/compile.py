@@ -10,6 +10,7 @@ from ..utils import (
     join_command,
     is_same_command,
     is_up_to_date,
+    relative_path,
     remove_file,
     run_command,
     logger
@@ -43,11 +44,15 @@ def compile_source(platform: PlatformBase, extension: Extension, source: str, co
         build_dir = platform.extension_dir("objects", "shared")
 
     source = Path(source)
-    relative = source.absolute().relative_to(config.options.project.root)
+    relative = relative_path(source.absolute(), config.options.project.root)
+
+    #: Files outside of the project directory get `__` instead of `..`, like in
+    #: CMake, because their object files must stay in the build directory.
+    object_dir = build_dir.joinpath(*("__" if part == ".." else part for part in relative.parent.parts))
 
     #: The name of the object file corresponding to the source file.
     object_name = source.stem + compiler.object_suffix
-    object_path = build_dir.joinpath(relative.parent, object_name)
+    object_path = object_dir.joinpath(object_name)
 
     #: Ensure that the directory for the object file exists before compiling.
     ensure_dir(object_path.parent)

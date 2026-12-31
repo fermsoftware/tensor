@@ -19,8 +19,8 @@ from ..configs import (
 )
 
 from .logger import logger
-from .metadata import find_license_files, make_entry_points, make_metadata
-from .path import ensure_dir
+from .metadata import find_license_files, license_dest, make_entry_points, make_metadata
+from .path import ensure_dir, join_path
 
 
 class Packer:
@@ -126,7 +126,7 @@ class Packer:
             logger.success(f"Added {path}")
 
         for license_file in find_license_files(self.project):
-            path = f"{dist_info}/licenses/{license_file.as_posix()}"
+            path = f"{dist_info}/licenses/{license_dest(license_file)}"
             whl.write(self.project.root.joinpath(license_file), path)
             logger.success(f"Added {path}")
 
@@ -159,7 +159,7 @@ class Packer:
 
         with logger.section("Adding Python package files"):
             if project.package_dir is not None:
-                sources = {project.root.joinpath(source)
+                sources = {join_path(project.root, source)
                            for config in (project.shared, *project.extensions)
                            for source in config.sources}
                 _write_dir(project.package_dir, PurePosixPath(*project.package.split(".")), sources)

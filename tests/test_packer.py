@@ -10,7 +10,7 @@ from unittest.mock import patch
 from support import ProjectTestCase
 from tensor.models import Arch, PackageFormat, Platform
 from tensor.platforms import PlatformBase
-from tensor.utils import Packer
+from tensor.utils import Packer, load_project
 
 
 class PackerTest(ProjectTestCase):
@@ -98,6 +98,39 @@ class PackerTest(ProjectTestCase):
             self.assertEqual(archive.read("my_pkg-1.0.dist-info/WHEEL").decode(),
                              "Wheel-Version: 1.0\nGenerator: tensor\nRoot-Is-Purelib: false\n"
                              "Tag: cp313-cp313-win_amd64\n")
+
+    def test_parent_directory(self):
+        # The files are outside of the directory containing pyproject.toml.
+        path = self.write("packages/python/pyproject.toml", """
+            [project]
+            name = "pkg"
+            version = "1.0"
+            license-files = ["../../LICENSE"]
+            [tool.tensor]
+            package = "pkg"
+            package-dir = "../../src/pkg"
+            [tool.tensor.package-data]
+            "../../data" = "pkg/data"
+            [[tool.tensor.extensions]]
+            name = "pkg._core"
+            sources = ["../../src/pkg/*.c"]
+        """)
+        self.project = load_project(path, Platform.Windows)
+        self.build("_core.pyd")
+
+        with zipfile.ZipFile(self.pack()) as archive:
+            self.assertEqual(sorted(archive.namelist()), [
+                "pkg-1.0.dist-info/METADATA",
+                "pkg-1.0.dist-info/RECORD",
+                "pkg-1.0.dist-info/WHEEL",
+                "pkg-1.0.dist-info/licenses/LICENSE",
+                "pkg/__init__.py",
+                "pkg/_core.pyd",
+                "pkg/data/a.json",
+                "pkg/data/sub/b.json",
+                "pkg/py.typed",
+                "pkg/sub/__init__.py",
+            ])
 
     def test_file_name(self):
         self.build("_core.pyd")
