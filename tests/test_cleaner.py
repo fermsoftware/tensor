@@ -98,6 +98,12 @@ class CleanerTest(PlatformTestCase):
             self.assertRaisesRegex(FileNotFoundError, "clean script",
                                    self.clean, clean_windows, "Windows", "clean")
 
+        # CPython was never downloaded, because of `--python-inplace`
+        self.build("Windows", "amd64")
+        with patch("tensor.windows.clean.CPYTHON_DIR", self.root.joinpath("missing")):
+            self.clean(clean_windows, "Windows", "clean")
+        self.assertHosts("Windows")
+
     def test_build(self):
         project = self.write("pyproject.toml", """
             [project]

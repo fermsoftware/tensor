@@ -1,4 +1,8 @@
 
+import sys
+
+from dataclasses import asdict
+
 from .cli import parse_args
 from .android import build_android, clean_android, pack_android
 from .apple import build_apple, clean_apple, pack_apple, test_apple
@@ -13,6 +17,7 @@ from .models import (
     Platform
 )
 from .configs import CPYTHON_DIR
+from .platforms import get_platform
 from .python import (
     build_native_python,
     check_cpython_version,
@@ -20,7 +25,7 @@ from .python import (
     get_python_interpreter,
     is_python_built
 )
-from .utils import logger
+from .utils import logger, remove_dir
 
 
 def log_action(action: str, platform: str) -> None:
@@ -46,19 +51,28 @@ def build(options: BuildOption) -> None:
     """
 
     platform = options.platform
+    python_inplace = options.py_options.python_inplace
 
     #: Before anything is removed or built.
-    check_cpython_version(options.cpython_version)
+    if not python_inplace:
+        check_cpython_version(options.cpython_version)
 
     #: This must come first, because on Windows it also removes the interpreter.
     #: The clean script there is a part of CPython, which may not exist yet.
-    if options.clean and (platform != Platform.Windows or CPYTHON_DIR.exists()):
+    if options.clean and python_inplace:
+        #: Keep the CPython build, because this build does not use it.
+        for arch in options.arch:
+            p = get_platform(platform, arch, **asdict(options.platform_options))
+            remove_dir(p.extension_dir(ensure_dir=False))
+    elif options.clean and (platform != Platform.Windows or CPYTHON_DIR.exists()):
         clean(options)
 
     log_action("Building", platform.value)
 
     with logger.phase("Prepare Python interpreter"):
-        if not is_python_built():
+        if python_inplace:
+            logger.success(f"Using the installed Python at:\n    {sys.executable}")
+        elif not is_python_built():
             logger.warning("Python interpreter is not available.")
 
             with logger.section("Download CPython source code"):

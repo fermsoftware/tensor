@@ -5,6 +5,7 @@ import io
 import unittest
 
 from pathlib import Path
+from unittest.mock import patch
 
 from support import ProjectTestCase
 from tensor.cli import parse_args
@@ -224,6 +225,42 @@ class ParserTest(ProjectTestCase):
         self.assertEqual(self.parse("iOS", "build", "--cpython-version", "3.16").cpython_version, "3.16")
         self.assertError("--cpython-source: invalid", "Linux", "build", "--cpython-source", "ftp")
         self.assertError("_missing", "Linux", "build", "-m", "_missing")
+
+    def test_python_inplace(self):
+        self.assertFalse(self.parse("Linux", "build").py_options.python_inplace)
+
+        with (patch("tensor.cli.parser.detect_platform", return_value="Linux"),
+              patch("tensor.cli.parser.get_inplace_version", return_value="3.13"),
+              patch("tensor.cli.parser.get_inplace_arch", return_value=Arch.arm64),
+              patch("tensor.cli.parser.check_inplace_python") as check):
+            options = self.parse("Linux", "build", "--python-inplace")
+            self.assertTrue(options.py_options.python_inplace)
+            # Those of the installed Python, not the defaults
+            self.assertEqual(options.cpython_version, "3.13")
+            self.assertEqual(options.arch, (Arch.arm64, ))
+
+            options = self.parse("Linux", "build", "--python-inplace", "--arch", "arm64", "--cpython-version", "3.13",
+                                 "--py-limited-api")
+            self.assertEqual(options.arch, (Arch.arm64, ))
+            self.assertEqual(options.py_options.py_limited_api, "3.9")
+
+            self.assertError("uses Python 3.13, not 3.14", "Linux", "build", "--python-inplace",
+                             "--cpython-version", "3.14")
+            self.assertError("can only build for arm64", "Linux", "build", "--python-inplace", "--arch", "x86")
+            self.assertError("can only build for arm64", "Linux", "build", "--python-inplace", "--arch", "all")
+            self.assertError("--py-limited-api 3.14 needs", "Linux", "build", "--python-inplace",
+                             "--py-limited-api", "3.14")
+            self.assertError("cannot build for Android on Linux", "Android", "build", "--python-inplace")
+
+            # The architectures in pyproject.toml are for the other builds
+            content = self.project_file.read_text(encoding="utf-8")
+            self.project_file.write_text(content + '\n[tool.tensor.linux]\narch = ["x86"]\n', encoding="utf-8")
+            self.assertEqual(self.parse("Linux", "build", "--python-inplace").arch, (Arch.arm64, ))
+
+            check.side_effect = ValueError("'Python.h' does not exist")
+            self.assertError("Python.h' does not exist", "Linux", "build", "--python-inplace")
+
+        self.assertError("unrecognized arguments", "Linux", "package", "--python-inplace")
 
     def test_package(self):
         options = self.parse("Linux", "package")

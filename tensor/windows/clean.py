@@ -25,12 +25,14 @@ def clean_windows(options: CleanOption) -> None:
     #: Use `PCbuild/build.bat` with `-t Clean` to clean the build artifacts 
     #: for each architecture.
     clean_script = CPYTHON_DIR.joinpath("PCbuild", "build.bat")
-    if not clean_script.exists():
+    #: Without CPython, there are only extension modules, built with `--python-inplace`.
+    has_cpython = CPYTHON_DIR.exists()
+    if has_cpython and not clean_script.exists():
         raise FileNotFoundError(
             "The clean script '%s' does not exist." % (clean_script, )
         )
 
-    for arch in archs:
+    for arch in archs if has_cpython else ():
         p = get_platform(platform, arch)
 
         #: Get the architecture alias for the specified host.

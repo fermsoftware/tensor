@@ -40,7 +40,10 @@ def test(platform: PlatformBase, project: ProjectConfig, cross_build_dir: Path) 
     target = f"{platform.name.value} ({platform.arch.value})"
 
     build_dir = platform.build_dir(build_dir=cross_build_dir, ensure_dir=False)
-    interpreter = get_python_interpreter(build_dir)
+    manifest = platform.manifest if platform.manifest_file.is_file() else {}
+    #: Only set if the extension modules were built with an installed Python.
+    executable = manifest.get("python", {}).get("executable")
+    interpreter = executable or get_python_interpreter(build_dir)
     if interpreter is None:
         raise RuntimeError(
             "No CPython build was found for %s in '%s'. Run the 'build' command first." % (target, build_dir)
@@ -54,7 +57,7 @@ def test(platform: PlatformBase, project: ProjectConfig, cross_build_dir: Path) 
 
     #: On Linux, the interpreter and the extension modules need the shared
     #: libpython from the same build.
-    env = {"LD_LIBRARY_PATH": platform.python_library_dir(cross_build_dir)}
+    env = None if executable else {"LD_LIBRARY_PATH": platform.python_library_dir(cross_build_dir)}
 
     for path in paths:
         name = path.name.split(".", 1)[0]

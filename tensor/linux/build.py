@@ -217,22 +217,26 @@ def build_linux(options: BuildOption) -> None:
     jobs = options.jobs
 
     python_config = PythonConfig(**kwargs["py_options"])
+    python_inplace = options.py_options.python_inplace
 
     manifest = Manifest()
 
     manifest["python"]["version"] = python_config.version
     manifest["python"]["tag"] = python_config.cpython_tag
     manifest["python"]["abi"] = python_config.soabi_tag
+    #: The `test` command needs it.
+    manifest["python"]["executable"] = python_config.executable
 
     manifest["target"]["platform"] = platform.value
 
     with logger.phase(f"Build {platform.value}"):
         for arch in archs:
             with logger.section(f"{platform.value} - {arch.value}"):
-                p = get_platform(platform, arch, **asdict(platform_options))
+                p = get_platform(platform, arch, python_inplace=python_inplace, **asdict(platform_options))
 
                 host = p.host
-                build_dir = p.build_dir(build_dir=cross_build_dir)
+                #: An empty directory would look like a CPython that was downloaded.
+                build_dir = p.extension_dir() if python_inplace else p.build_dir(build_dir=cross_build_dir)
                 prefix_dir = p.prefix_dir(cache_dir=cache_dir)
 
                 manifest["target"]["arch"] = arch.value
@@ -240,14 +244,15 @@ def build_linux(options: BuildOption) -> None:
 
                 write_manifest(p.manifest_file, manifest)
 
-                with logger.section(f"Setup Environment for {arch.value}"):
-                    env = setup_linux_env(host, platform_options.sysroot)
+                if not python_inplace:
+                    with logger.section(f"Setup Environment for {arch.value}"):
+                        env = setup_linux_env(host, platform_options.sysroot)
 
-                with logger.section(f"Configure CPython for {platform.value} - {arch.value}"):
-                    configure_linux(build_dir, host, prefix_dir=prefix_dir, env=env, verbose=logger.verbose)
+                    with logger.section(f"Configure CPython for {platform.value} - {arch.value}"):
+                        configure_linux(build_dir, host, prefix_dir=prefix_dir, env=env, verbose=logger.verbose)
 
-                with logger.section(f"Build libpythonX.X for {platform.value} - {arch.value}"):
-                    make_linux(build_dir, host, env=env, jobs=jobs, verbose=logger.verbose)
+                    with logger.section(f"Build libpythonX.X for {platform.value} - {arch.value}"):
+                        make_linux(build_dir, host, env=env, jobs=jobs, verbose=logger.verbose)
 
                 with logger.section(f"Build Extension for {platform.value} - {arch.value}"):
                     target_options = TargetOption(**kwargs)
