@@ -162,7 +162,11 @@ class Packer:
                 sources = {join_path(project.root, source)
                            for config in (project.shared, *project.extensions)
                            for source in config.sources}
-                _write_dir(project.package_dir, PurePosixPath(*project.package.split(".")), sources)
+                #: Hidden files, such as `.env`, can contain secrets. A project that needs
+                #: one lists it in `package-data`.
+                hidden = {path for path in project.package_dir.rglob("*")
+                          if any(part.startswith(".") for part in path.relative_to(project.package_dir).parts)}
+                _write_dir(project.package_dir, PurePosixPath(*project.package.split(".")), sources | hidden)
 
         with logger.section("Adding extension modules"):
             for path in self.extension_files:
