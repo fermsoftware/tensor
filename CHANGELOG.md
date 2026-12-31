@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased](changelogs/unreleased.md)
+## [0.3.0](changelogs/0.3.0.md) - 2026-12-31
 
 - [`0aac4b4`][0aac4b4] Build with the installed Python instead of downloading CPython, with `--python-inplace`.
 - [`804bc2c`][804bc2c] Choose the oldest supported Python version with `--py-limited-api VERSION`. Without a version, it is now 3.9.
