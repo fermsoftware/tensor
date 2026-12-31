@@ -215,7 +215,7 @@ class ParserTest(ProjectTestCase):
     def test_package(self):
         options = self.parse("Linux", "package")
         self.assertEqual(options.format, PackageFormat.Wheel)
-        self.assertEqual(options.manylinux, Manylinux.Manylinux_2_28)
+        self.assertIsNone(options.manylinux)
         self.assertIsNone(options.package_dest)
 
         options = self.parse("Linux", "package", "--format", "zip", "--manylinux", "manylinux2014",
