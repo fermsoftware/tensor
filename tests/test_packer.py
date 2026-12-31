@@ -101,6 +101,16 @@ class PackerTest(ProjectTestCase):
                              "Wheel-Version: 1.0\nGenerator: tensor\nRoot-Is-Purelib: false\n"
                              "Tag: cp313-cp313-win_amd64\n")
 
+    def test_hidden_files(self):
+        for name in ("src/pkg/.env", "src/pkg/sub/.env", "src/pkg/.cache/a.txt", "data/.keep"):
+            self.write(name)
+        self.build("_core.pyd")
+
+        with zipfile.ZipFile(self.pack(PackageFormat.Zip)) as archive:
+            hidden = [name for name in archive.namelist() if "/." in name]
+        # The project lists `data` in `package-data`
+        self.assertEqual(hidden, ["pkg/data/.keep"])
+
     def test_parent_directory(self):
         # The files are outside of the directory containing pyproject.toml.
         path = self.write("packages/python/pyproject.toml", """

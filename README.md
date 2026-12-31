@@ -123,6 +123,7 @@ Paths are relative to the directory containing `pyproject.toml`. `sources`, `exc
 - **One platform:** `[tool.tensor.windows]`, `linux`, `macos`, `android` and `ios` add to `sources`, `exclude`, `include-dirs`, `define-macros`, `libraries` and `library-dirs`.
 - **Architectures:** `arch` in a platform table, such as `arch = ["x86_64", "arm64"]` in `[tool.tensor.linux]`, sets what `build` and `package` use without `--arch`.
 - **Other files:** `[tool.tensor.package-data]` maps a file or directory to its path in the package, such as `"data" = "mypkg/data"`.
+- **Hidden files:** files and directories in `package-dir` that start with a dot, such as `.env`, are not packaged. Add the ones you need to `package-data`.
 - **Version from a header:** set `dynamic = ["version"]` in `[project]`, then:
 
 ```toml
