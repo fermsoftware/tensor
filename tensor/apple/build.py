@@ -69,7 +69,7 @@ def setup_apple_env(platform: Platform, host: str | None = None, prefix_dir: Pat
             "The Apple setup script '%s' does not exist." % (script, )
         )
 
-    cmd = f"set -eu; PLATFORM={platform.value} HOST={host} PREFIX={prefix_dir}"
+    cmd = f"set -eu; PLATFORM={platform.value} HOST={host} PREFIX={shlex.quote(str(prefix_dir))}"
 
     if deployment_target:
         cmd += f" APPLE_DEPLOYMENT_TARGET={shlex.quote(deployment_target)}"

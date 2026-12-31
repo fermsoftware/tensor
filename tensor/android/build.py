@@ -79,7 +79,7 @@ def setup_android_env(host: str, android_api: int, android_ndk: Path, toolchain_
     cmd += f" ANDROID_HOME={shlex.quote(str(android_home))} ANDROID_NDK={shlex.quote(str(android_ndk))}"
 
     if prefix_dir is not None:
-        cmd += f" PREFIX={prefix_dir}"
+        cmd += f" PREFIX={shlex.quote(str(prefix_dir))}"
 
     cmd += f" . {shlex.quote(str(script))}; export -p"
 

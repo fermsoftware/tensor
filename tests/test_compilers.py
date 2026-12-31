@@ -125,6 +125,19 @@ class CompilersTest(ProjectTestCase):
                     self.assertIn(f"-isysroot {sdk}", custom[flags])
                 self.assertRaisesRegex(RuntimeError, "environment", env, platform, host, Path("/missing"))
 
+    @unittest.skipIf(WINDOWS, "The scripts need a POSIX shell")
+    def test_prefix(self):
+        # The shell must not run any part of the path
+        injected = self.root / "injected"
+        prefix = Path(f"root; touch '{injected}';")
+
+        with patch("tensor.android.build.logger"), patch("tensor.apple.build.logger"):
+            self.assertRaises(RuntimeError, setup_android_env, "aarch64-linux-android", 24, Path("/missing"),
+                              Path("/my tools"), prefix)
+            self.assertRaises(RuntimeError, setup_apple_env, Platform.macOS, "arm64-apple-darwin", prefix,
+                              sdk=Path("/missing"))
+        self.assertFalse(injected.exists())
+
     def test_apple_build_sdk(self):
         project = self.write("pyproject.toml", PROJECT)
         self.write("a.c")
