@@ -21,7 +21,7 @@ class MetadataTest(ProjectTestCase):
 
     def test_fields(self):
         metadata = self.metadata()
-        self.assertEqual(metadata.keys(), ["metadata-version", "name", "version"])
+        self.assertEqual(metadata.keys(), ["Metadata-Version", "name", "version"])
         self.assertEqual(metadata["Name"], "My.Pkg")
         self.assertEqual(metadata["Version"], "1.0")
 
