@@ -3,6 +3,7 @@
 ## [Unreleased](changelogs/unreleased.md)
 
 - [`9480980`][9480980] Build for another Linux architecture with one command on Ubuntu 24.04. The cross-compiler is installed during the build.
+- [`1785246`][1785246] Restore the `apt` settings after an interrupted build with `tensor Linux apt-restore`.
 
 ## [0.3.1](changelogs/0.3.1.md) - 2026-12-31
 
@@ -31,6 +32,7 @@ First release.
 - Package them as a wheel, zip or tar file.
 
 [9480980]: https://github.com/fermsoftware/tensor/commit/948098007ce2aadfa6748d2a41df1b18d49f6c21
+[1785246]: https://github.com/fermsoftware/tensor/commit/17852467be8b123003ac52a3784f62b2ddbc16ea
 [4705104]: https://github.com/fermsoftware/tensor/commit/4705104a2665dbd4fd9040ae80119535743a2fbb
 [a31eb60]: https://github.com/fermsoftware/tensor/commit/a31eb60a6927778fdd19f548bd34ed2c660da324
 [1e29ef0]: https://github.com/fermsoftware/tensor/commit/1e29ef077acbb131cb526fa704759a758943e4a0
