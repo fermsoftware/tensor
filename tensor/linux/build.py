@@ -30,6 +30,8 @@ from ..utils import (
     logger
 )
 
+from .cross import cross_dependencies
+
 
 def setup_linux_env(host: str, sysroot: Path | None = None) -> dict[str, str]:
     """
@@ -245,14 +247,15 @@ def build_linux(options: BuildOption) -> None:
                 write_manifest(p.manifest_file, manifest)
 
                 if not python_inplace:
-                    with logger.section(f"Setup Environment for {arch.value}"):
-                        env = setup_linux_env(host, platform_options.sysroot)
+                    with cross_dependencies(arch, host, build_dir, platform_options.sysroot):
+                        with logger.section(f"Setup Environment for {arch.value}"):
+                            env = setup_linux_env(host, platform_options.sysroot)
 
-                    with logger.section(f"Configure CPython for {platform.value} - {arch.value}"):
-                        configure_linux(build_dir, host, prefix_dir=prefix_dir, env=env, verbose=logger.verbose)
+                        with logger.section(f"Configure CPython for {platform.value} - {arch.value}"):
+                            configure_linux(build_dir, host, prefix_dir=prefix_dir, env=env, verbose=logger.verbose)
 
-                    with logger.section(f"Build libpythonX.X for {platform.value} - {arch.value}"):
-                        make_linux(build_dir, host, env=env, jobs=jobs, verbose=logger.verbose)
+                        with logger.section(f"Build libpythonX.X for {platform.value} - {arch.value}"):
+                            make_linux(build_dir, host, env=env, jobs=jobs, verbose=logger.verbose)
 
                 with logger.section(f"Build Extension for {platform.value} - {arch.value}"):
                     target_options = TargetOption(**kwargs)

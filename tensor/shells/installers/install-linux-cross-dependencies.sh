@@ -11,6 +11,9 @@
 #   bash install-linux-cross-dependencies.sh --restore
 #
 # The cross-compilers stay installed, because they do not need these settings.
+# Nothing is changed if all packages are already installed.
+#
+# `tensor Linux build` runs this script by itself (see `linux/cross.py`).
 
 # Paths that are deleted are written in full below, never as variables.
 SOURCES_DIR="/etc/apt/sources.list.d"
@@ -135,6 +138,27 @@ esac
 
 [ -f "$SOURCES_DIR/ubuntu.sources" ] || fail "'$SOURCES_DIR/ubuntu.sources' was not found. Ubuntu 24.04 is required."
 
+PACKAGES=(
+    "gcc-$TRIPLET_ARCH"
+    "g++-$TRIPLET_ARCH"
+    "binutils-$TRIPLET_ARCH"
+    "libffi-dev:$TARGET_ARCH"
+    "libreadline-dev:$TARGET_ARCH"
+    "liblzma-dev:$TARGET_ARCH"
+    "libzstd-dev:$TARGET_ARCH"
+    "zlib1g-dev:$TARGET_ARCH"
+)
+
+# Tells `tensor Linux build` that the packages are installed.
+export TENSOR_CROSS_ARCH="$ARCH"
+
+# With a backup, the packages are from a run that did not finish and must be removed.
+if [ ! -d "$BACKUP_DIR" ] &&
+   STATUS="$(dpkg-query -W -f '${db:Status-Status}\n' "${PACKAGES[@]}" 2>/dev/null)" &&
+   ! grep -qvx "installed" <<< "$STATUS"; then
+    exec "$@"
+fi
+
 log "Setting up Linux cross-compilation environment for architecture '$ARCH' (target: '$TARGET_ARCH', triplet: '$TRIPLET_ARCH')."
 
 sudo -v || fail "Administrator access is required."
@@ -170,14 +194,6 @@ fi
 log "Installing cross-compilation packages for architecture '$ARCH'..."
 
 sudo apt-get update || fail "Failed to update package lists."
-sudo apt-get install -y gcc-"$TRIPLET_ARCH" \
-                        g++-"$TRIPLET_ARCH" \
-                        binutils-"$TRIPLET_ARCH" \
-                        "libffi-dev:$TARGET_ARCH" \
-                        "libreadline-dev:$TARGET_ARCH" \
-                        "liblzma-dev:$TARGET_ARCH" \
-                        "libzstd-dev:$TARGET_ARCH" \
-                        "zlib1g-dev:$TARGET_ARCH" \
-                    || fail "Failed to install cross-compilation packages for '$ARCH'."
+sudo apt-get install -y "${PACKAGES[@]}" || fail "Failed to install cross-compilation packages for '$ARCH'."
 
 "$@" 9>&-
