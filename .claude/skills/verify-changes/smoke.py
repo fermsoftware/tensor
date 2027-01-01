@@ -29,7 +29,8 @@ sources = ["core.c"]
 
 def check_commands(tensor):
     platforms = [platform for platform in tensor.Platform if platform.name != "All"]
-    commands = list(tensor.ArgCommand)
+    # `apt-restore` is only for Linux machines. The unit tests cover it.
+    commands = [command for command in tensor.ArgCommand if command != tensor.ArgCommand.AptRestore]
     failures = 0
 
     for platform in platforms:

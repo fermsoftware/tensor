@@ -10,7 +10,7 @@ from pathlib import Path
 from ..models import Arch
 from ..configs import SHELLS_DIR
 from ..python import is_python_built
-from ..utils import is_native, logger
+from ..utils import is_native, logger, run_command
 
 
 _INSTALLER = Path(SHELLS_DIR, "installers", "install-linux-cross-dependencies.sh")
@@ -104,5 +104,22 @@ def cross_dependencies(arch: Arch, host: str, build_dir: Path, sysroot: Path | N
 
     if installer.returncode != 0:
         raise RuntimeError(
-            "Failed to restore the apt settings. Run: bash '%s' --restore" % (_INSTALLER, )
+            "Failed to restore the apt settings. Try again with: tensor Linux apt-restore"
         )
+
+
+def restore_apt() -> None:
+    """
+    Restore the apt settings of the machine after a build that did not finish.
+
+    :raise RuntimeError:
+        If the settings cannot be restored, or if a build is using them.
+    """
+
+    cmd = ["bash", str(_INSTALLER), "--restore"]
+    logger.command(cmd)
+
+    try:
+        run_command(cmd, verbose=True)
+    except subprocess.CalledProcessError as e:
+        raise RuntimeError("Failed to restore the apt settings.") from e

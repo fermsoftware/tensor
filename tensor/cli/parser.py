@@ -186,7 +186,7 @@ def add_test_options(parser: argparse.ArgumentParser) -> None:
     add_arch_argument(parser, "Architectures for which to run tests.")
 
 
-def add_platform_options(parser: argparse.ArgumentParser, name: str) -> None:
+def add_platform_options(parser: argparse.ArgumentParser, name: str) -> argparse._SubParsersAction:
     """
     Adds platform-specific options to the given argument parser.
 
@@ -194,6 +194,9 @@ def add_platform_options(parser: argparse.ArgumentParser, name: str) -> None:
         The argument parser to which the platform-specific options will be added.
     :param name:
         The name of the platform for which the options are being added.
+
+    :return:
+        The subparsers action of the commands, to add those of one platform.
     """
 
     command = parser.add_subparsers(title=f"{name} Options", description=f"Select the command to execute for building Python C extensions on {name}.",
@@ -205,6 +208,8 @@ def add_platform_options(parser: argparse.ArgumentParser, name: str) -> None:
                                   (ArgCommand.Test, f"Run tests for the built Python C extensions on {name}", add_test_options)]:
         subparser = command.add_parser(cmd.value, help=msg)
         add_options(subparser)
+
+    return command
 
 
 def add_windows_options(parser: argparse._SubParsersAction, name: str) -> None:
@@ -238,7 +243,8 @@ def add_linux_options(parser: argparse._SubParsersAction, name: str) -> None:
         "--sysroot", type=UserPath, default=None, metavar="PATH", help="Path to the sysroot directory."
     )
 
-    add_platform_options(linux, name)
+    command = add_platform_options(linux, name)
+    command.add_parser(ArgCommand.AptRestore.value, help="Restore the apt settings after a build for another architecture was interrupted")
 
 
 def add_macos_options(parser: argparse._SubParsersAction, name: str) -> None:
@@ -387,8 +393,10 @@ def parse_args(argv: list[str] | None = None) -> BaseOption:
     #: The other commands need the artifacts, or have none to remove.
     if args.clean and command != ArgCommand.Build:
         parser.error("--clean can only be used with the 'build' command")
+    if command == ArgCommand.AptRestore and detect_platform() != Platform.Linux:
+        parser.error(f"{command} can only be used on Linux")
 
-    requested = _pop("arch")
+    requested = _pop("arch", None)
     arch = EnumList.normalize(requested or Arch.All, Arch.All)
 
     _update({ "platform": Platform(platform) })
@@ -473,6 +481,9 @@ def parse_args(argv: list[str] | None = None) -> BaseOption:
         cls = PackageOption
     elif command == ArgCommand.Test:
         cls = TestOption
+    elif command == ArgCommand.AptRestore:
+        #: It changes the machine, so it needs no project or platform options.
+        return BaseOption(**options)
 
     #: The other commands do not need a project.
     if command in (ArgCommand.Build, ArgCommand.Package, ArgCommand.Test):

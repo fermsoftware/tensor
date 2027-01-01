@@ -6,7 +6,8 @@
 #   ARCH=arm64 bash install-linux-cross-dependencies.sh COMMAND [ARGUMENTS...]
 #
 # The settings are also restored if the command fails or is interrupted. If the
-# machine was turned off before that, restore them with:
+# machine was turned off before that, restore them with `--restore`, which is
+# what `tensor Linux apt-restore` runs:
 #
 #   bash install-linux-cross-dependencies.sh --restore
 #
@@ -94,7 +95,7 @@ finish() {
     trap '' INT TERM HUP
     if ! restore; then
         log "Failed to restore the apt settings. The backup is in '$BACKUP_DIR'."
-        log "Try again with: bash $0 --restore"
+        log "Try again with: tensor Linux apt-restore"
         [ "$status" -ne 0 ] || status=1
     fi
     [ -z "${KEEPALIVE_PID:-}" ] || kill "$KEEPALIVE_PID" 2>/dev/null
@@ -108,6 +109,7 @@ exec 9> "${XDG_RUNTIME_DIR:-/tmp}/tensor-apt.lock"
 flock -n 9 || fail "Another cross-compilation setup is running."
 
 if [ "$1" = "--restore" ]; then
+    [ -d "$BACKUP_DIR" ] || log "There is nothing to restore."
     restore || fail "Failed to restore the apt settings. The backup is in '$BACKUP_DIR'."
     exit 0
 fi

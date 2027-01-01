@@ -63,6 +63,21 @@ class ParserTest(ProjectTestCase):
         self.assertError("required", "Linux")
         self.assertError("required")
 
+    def test_apt_restore(self):
+        # Works without a project
+        self.project_file.unlink()
+        with patch("tensor.cli.parser.detect_platform", return_value=Platform.Linux):
+            self.assertEqual(self.parse("Linux", "apt-restore").command, ArgCommand.AptRestore)
+            self.assertEqual(self.parse("-v", "2", "Linux", "--sysroot", "a", "apt-restore").verbose, 2)
+            self.assertError("unrecognized arguments", "Linux", "apt-restore", "--arch", "arm64")
+            self.assertError("--clean can only", "--clean", "Linux", "apt-restore")
+            for platform in ("Windows", "macOS", "Android", "iOS"):
+                self.assertError("invalid choice", platform, "apt-restore")
+
+        for machine in (Platform.Windows, Platform.macOS):
+            with patch("tensor.cli.parser.detect_platform", return_value=machine):
+                self.assertError("apt-restore can only be used on Linux", "Linux", "apt-restore")
+
     def test_global(self):
         options = self.parse("Linux", "clean")
         self.assertEqual(options.verbose, 0)
