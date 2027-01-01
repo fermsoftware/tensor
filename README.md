@@ -47,12 +47,7 @@ tensor Linux build --arch arm64
 On Ubuntu 24.04 (x86_64), this uses `sudo` to install the cross-compiler and the required libraries if they are missing. Your original `apt` settings are restored when CPython is built, even if the build fails. On other systems, install them yourself first.
 
 > [!NOTE]
-> If the computer is turned off during the build, restore the settings with:
->
-> ```bash
-> TENSOR_DIR="$(python -c 'import tensor; print(tensor.__path__[0])')"
-> bash "$TENSOR_DIR/shells/installers/install-linux-cross-dependencies.sh" --restore
-> ```
+> If the computer is turned off during the build, run `tensor Linux apt-restore` to restore the settings.
 
 **Android**
 
@@ -267,12 +262,13 @@ The following target platforms are supported:
 
 The following commands are available:
 
-| Command   | Description                                                        |
-| --------- | ------------------------------------------------------------------ |
-| build     | Build Python C extensions                                          |
-| clean     | Clean build artifacts                                              |
-| package   | Create a distribution package                                      |
-| test      | Check that the built Python C extensions can be imported           |
+| Command     | Description                                                        |
+| ----------- | ------------------------------------------------------------------ |
+| build       | Build Python C extensions                                          |
+| clean       | Clean build artifacts                                              |
+| package     | Create a distribution package                                      |
+| test        | Check that the built Python C extensions can be imported           |
+| apt-restore | Restore the `apt` settings after an interrupted build (only Linux) |
 
 > [!WARNING]
 > The `test` command is not available for Android and iOS.
@@ -415,7 +411,7 @@ The following options are available for the `test` command:
 | `-a`, `--arch ARCH` | Target architecture to test. It must match this machine |
 
 > [!NOTE]
-> The `--arch` option is available for all commands. If it is not specified, `test` uses the architecture 
+> The `--arch` option is available for all commands except `apt-restore`. If it is not specified, `test` uses the architecture
 > of this machine, and `build` and `package` use `arch` from `pyproject.toml`. Otherwise, the commands
 > apply to all architectures of the target platform.
 

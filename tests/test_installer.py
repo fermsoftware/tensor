@@ -198,7 +198,9 @@ class InstallerTest(ProjectTestCase):
         self.assertRestored()
 
         # Nothing to restore
-        self.assertEqual(self.install("", "--restore").returncode, 0)
+        result = self.install("", "--restore")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("nothing to restore", result.stderr)
         self.assertRestored()
 
         # The next installation restores the settings before it changes them
@@ -210,6 +212,24 @@ class InstallerTest(ProjectTestCase):
         self.write("var/backups/tensor-apt/sources/ubuntu.sources", "unfinished")
         self.assertEqual(self.install("", "--restore").returncode, 0)
         self.assertRestored()
+
+    def test_apt_restore(self):
+        command = (sys.executable, "-m", "tensor", "Linux", "apt-restore")
+
+        with patch.dict(os.environ, {"PYTHONPATH": str(TESTS_DIR.parent)}):
+            self.install_and_crash()
+            result = self.run_command(*command)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("settings were restored", result.stderr)
+            self.assertRestored()
+
+            self.assertIn("nothing to restore", self.run_command(*command).stderr)
+
+            # Not while a build uses the settings
+            result = self.install("arm64", *command)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("Another cross-compilation setup is running", result.stderr)
+            self.assertRestored()
 
     def test_existing_settings(self):
         # Settings of the user are kept, even if the installer needs the same ones

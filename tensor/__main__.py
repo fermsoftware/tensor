@@ -6,7 +6,7 @@ from dataclasses import asdict
 from .cli import parse_args
 from .android import build_android, clean_android, pack_android
 from .apple import build_apple, clean_apple, pack_apple, test_apple
-from .linux import build_linux, clean_linux, pack_linux, test_linux
+from .linux import build_linux, clean_linux, pack_linux, restore_apt, test_linux
 from .windows import build_windows, clean_windows, pack_windows, test_windows
 from .models import (
     ArgCommand,
@@ -212,7 +212,8 @@ def main() -> None:
         ArgCommand.Build: build,
         ArgCommand.Clean: clean,
         ArgCommand.Package: package,
-        ArgCommand.Test: test
+        ArgCommand.Test: test,
+        ArgCommand.AptRestore: lambda options: restore_apt()
     }
 
     try:
