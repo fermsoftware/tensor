@@ -1,4 +1,4 @@
-""" Tests for the Linux cross-compiler installer (shells/installers/).
+""" Tests for the Linux cross-compiler installer (shells/installers/ and linux/cross.py).
 
     The installer runs in a sandbox with its own apt and dpkg directories and
     a fake `sudo` and `apt-get`, so the machine is never changed.
@@ -13,9 +13,12 @@ import time
 import unittest
 
 from pathlib import Path
+from unittest.mock import patch
 
-from support import DATA_DIR, ProjectTestCase
+from support import DATA_DIR, TESTS_DIR, ProjectTestCase
 from tensor.configs import SHELLS_DIR
+from tensor.linux.cross import needs_cross_dependencies
+from tensor.models import Arch
 
 
 INSTALLER = Path(SHELLS_DIR, "installers", "install-linux-cross-dependencies.sh")
@@ -32,6 +35,50 @@ Version: 1
 Description: test
 
 """
+
+CROSS_PACKAGES = (
+    ("gcc-aarch64-linux-gnu", "amd64"), ("g++-aarch64-linux-gnu", "amd64"), ("binutils-aarch64-linux-gnu", "amd64"),
+    ("libffi-dev", "arm64"), ("libreadline-dev", "arm64"), ("liblzma-dev", "arm64"), ("libzstd-dev", "arm64"),
+    ("zlib1g-dev", "arm64")
+)
+
+
+class CrossDependenciesTest(ProjectTestCase):
+
+    def test_needs_cross_dependencies(self):
+        def needs(arch=Arch.arm64, host="aarch64-linux-gnu", sysroot=None, machine="x86_64", system="ubuntu",
+                  version="24.04", tools=("sudo", ), installed_for=None):
+            with patch("platform.machine", return_value=machine), \
+                 patch("platform.freedesktop_os_release", return_value={"ID": system, "VERSION_ID": version}), \
+                 patch("shutil.which", side_effect=lambda tool: tool if tool in tools else None), \
+                 patch.dict(os.environ, {"TENSOR_CROSS_ARCH": installed_for or ""}):
+                return needs_cross_dependencies(arch, host, self.root, sysroot)
+
+        self.assertTrue(needs())
+        self.assertTrue(needs(Arch.armv7a, "arm-linux-gnueabihf"))
+        self.assertTrue(needs(Arch.x86, "i686-linux-gnu"))
+        self.assertFalse(needs(Arch.x86_64, "x86_64-linux-gnu"))
+
+        # The installer only supports Ubuntu 24.04 on x86_64
+        self.assertFalse(needs(system="debian", version="13"))
+        self.assertFalse(needs(version="26.04"))
+        self.assertFalse(needs(Arch.x86_64, "x86_64-linux-gnu", machine="aarch64"))
+        self.assertFalse(needs(tools=()))
+        with patch("platform.freedesktop_os_release", side_effect=OSError), patch("platform.machine", return_value="x86_64"):
+            self.assertFalse(needs_cross_dependencies(Arch.arm64, "aarch64-linux-gnu", self.root))
+
+        # The user has the libraries somewhere else
+        self.assertFalse(needs(sysroot=self.root))
+        # The user runs the build through the installer
+        self.assertFalse(needs(installed_for="arm64"))
+        self.assertTrue(needs(installed_for="x86"))
+
+        # The compiler alone is not enough to build CPython, only to build extensions
+        compiler = ("sudo", "aarch64-linux-gnu-gcc", "aarch64-linux-gnu-g++")
+        self.assertTrue(needs(tools=compiler))
+        with patch("tensor.linux.cross.is_python_built", return_value=True):
+            self.assertFalse(needs(tools=compiler))
+            self.assertTrue(needs())
 
 
 @unittest.skipUnless(sys.platform == "linux", "requires Linux")
@@ -51,7 +98,7 @@ class InstallerTest(ProjectTestCase):
             self.skipTest("the sandbox is not available")
         self.original = self.settings()
 
-    def start(self, *command, arch=""):
+    def start(self, *command, arch="", stdin=None):
         """ Starts a command in the sandbox. """
 
         env = {
@@ -63,7 +110,7 @@ class InstallerTest(ProjectTestCase):
         }
         sandbox = ["unshare", "--map-root-user", "--mount", "bash", Path(SANDBOX_DIR, "sandbox.sh")]
         return subprocess.Popen([*sandbox, *command], env=env, text=True, start_new_session=True,
-                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                stdin=stdin, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
     def run_command(self, *command, arch=""):
         process = self.start(*command, arch=arch)
@@ -174,6 +221,68 @@ class InstallerTest(ProjectTestCase):
         self.assertIn("libffi-dev:arm64\n", self.install("arm64", *SHOW_SETTINGS).stdout)
         self.assertRestored()
         self.assertIn("libexample:arm64\n", self.settings())
+
+    def test_installed_packages(self):
+        # Nothing is changed if the user already has every package
+        self.write("var/lib/dpkg/arch", "amd64\narm64\n")
+        self.write("var/lib/dpkg/status", "".join(
+            INSTALLED_PACKAGE.replace("libexample", name).replace("arm64", arch) for name, arch in CROSS_PACKAGES
+        ))
+        self.original = self.settings()
+        self.assertEqual(self.install("arm64", *SHOW_SETTINGS).stdout, self.original)
+        self.assertRestored()
+
+        # Unless they are left over from a run that did not finish
+        self.write("var/lib/dpkg/arch")
+        self.write("var/lib/dpkg/status")
+        self.original = self.settings()
+        self.install_and_crash()
+        self.install("arm64", "true")
+        self.assertRestored()
+
+    def start_build(self, action, stdin=None):
+        with patch.dict(os.environ, {"PYTHONPATH": str(TESTS_DIR.parent)}):
+            return self.start(sys.executable, Path(SANDBOX_DIR, "build.py"), self.root, action, stdin=stdin)
+
+    @unittest.skipUnless(needs_cross_dependencies(Arch.arm64, "aarch64-linux-gnu", Path("missing")),
+                         "requires Ubuntu 24.04 on x86_64")
+    def test_build(self):
+        # The settings are changed during the build, and restored right after it
+        stdout, stderr = self.start_build("succeed").communicate(timeout=30)
+        during, after = stdout.split("After the build\n")
+        self.assertIn("libffi-dev:arm64\n", during, stderr)
+        self.assertIn("http://ports.ubuntu.com/", during)
+        self.assertEqual(after, self.original)
+        self.assertRestored()
+
+        process = self.start_build("fail")
+        self.assertIn("RuntimeError: The build failed", process.communicate(timeout=30)[1])
+        self.assertRestored()
+
+        # The build does not start without the packages
+        self.write("no-packages")
+        process = self.start_build("succeed")
+        stdout, stderr = process.communicate(timeout=30)
+        self.assertNotIn("http://archive.ubuntu.com/", stdout)
+        self.assertIn("RuntimeError: Failed to install", stderr)
+        self.assertRestored()
+        self.root.joinpath("no-packages").unlink()
+
+        # Ctrl+C
+        started = self.root.joinpath("started")
+        process = self.start_build("wait", stdin=subprocess.PIPE)
+        while not started.exists() and process.poll() is None:
+            time.sleep(0.05)
+        self.assertNotEqual(self.settings(), self.original)
+        os.killpg(process.pid, signal.SIGINT)
+        self.assertIn("KeyboardInterrupt", process.communicate(timeout=30)[1])
+        self.assertRestored()
+
+        # The installer also allows a build that installs the packages itself
+        with patch.dict(os.environ, {"PYTHONPATH": str(TESTS_DIR.parent)}):
+            result = self.install("arm64", sys.executable, Path(SANDBOX_DIR, "build.py"), self.root, "succeed")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertRestored()
 
 
 if __name__ == "__main__":

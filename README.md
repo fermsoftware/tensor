@@ -38,19 +38,21 @@ Run the following to install:
 sudo apt update -y && sudo apt install -y build-essential pkg-config unzip libarchive-tools
 ```
 
-To build for another architecture on Ubuntu 24.04, run the build through the installer script:
+To build for another architecture, pass `x86`, `armv7a` or `arm64`:
 
 ```bash
-TENSOR_DIR="$(python -c 'import tensor; print(tensor.__path__[0])')"
-
-ARCH=arm64 bash "$TENSOR_DIR/shells/installers/install-linux-cross-dependencies.sh" \
 tensor Linux build --arch arm64
 ```
 
-`ARCH` can be `x86`, `armv7a` or `arm64`. The script installs the cross-compiler and the required libraries, runs the build, and then restores your original `apt` settings, even if the build fails.
+On Ubuntu 24.04 (x86_64), this uses `sudo` to install the cross-compiler and the required libraries if they are missing. Your original `apt` settings are restored when CPython is built, even if the build fails. On other systems, install them yourself first.
 
 > [!NOTE]
-> If the computer is turned off during the build, run the script with `--restore` to restore the settings.
+> If the computer is turned off during the build, restore the settings with:
+>
+> ```bash
+> TENSOR_DIR="$(python -c 'import tensor; print(tensor.__path__[0])')"
+> bash "$TENSOR_DIR/shells/installers/install-linux-cross-dependencies.sh" --restore
+> ```
 
 **Android**
 
