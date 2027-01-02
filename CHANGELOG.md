@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased](changelogs/unreleased.md)
+## [0.4.0](changelogs/0.4.0.md) - 2027-01-02
 
 - [`9480980`][9480980] Build for another Linux architecture with one command on Ubuntu 24.04. The cross-compiler is installed during the build.
 - [`1785246`][1785246] Restore the `apt` settings after an interrupted build with `tensor Linux apt-restore`.
