@@ -42,7 +42,8 @@ class ProjectConfig:
 
     def __init__(self, root: Path, name: str, version: str, package: str, *, package_dir: Path | None,
                  package_data: list[tuple[Path, str]], shared: ExtensionConfig,
-                 extensions: list[ExtensionConfig], archs: list[Arch], metadata: dict[str, object]) -> None:
+                 extensions: list[ExtensionConfig], cxx_std: str, archs: list[Arch],
+                 metadata: dict[str, object]) -> None:
         #: The directory containing `pyproject.toml`.
         self.root = root
 
@@ -66,6 +67,9 @@ class ProjectConfig:
 
         #: The extension modules.
         self.extensions = extensions
+
+        #: The C++ standard of the C++ source files, such as `c++17`.
+        self.cxx_std = cxx_std
 
         #: The architectures to build and package by default. All of them if empty.
         self.archs = archs

@@ -149,7 +149,7 @@ class ProjectTest(ProjectTestCase):
         self.assertRaisesRegex(ValueError, "does not match any file", sources, '["src/missing.c"]')
         self.assertRaisesRegex(ValueError, "does not match any file", sources, '["src/*.c", "lib/*.c"]')
         self.assertRaisesRegex(ValueError, "does not match any file", sources, '["src"]')
-        self.assertRaisesRegex(ValueError, "Only '.c' files", sources, '["include/pkg.h"]')
+        self.assertRaisesRegex(ValueError, "'.c'.*'.cpp', '.cc', '.cxx'", sources, '["include/pkg.h"]')
         self.assertRaisesRegex(ValueError, "must be relative", sources, '["/src/core.c"]')
         self.assertRaisesRegex(ValueError, "must be a list", sources, '"src/core.c"')
         self.assertRaisesRegex(ValueError, "must be a list", sources, '[1]')
@@ -247,6 +247,19 @@ class ProjectTest(ProjectTestCase):
                 self.assertEqual(len(shared.sources), sources)
                 self.assertEqual(shared.define_macros, macros)
                 self.assertEqual(shared.libraries, libraries)
+
+    def test_cxx_std(self):
+        def cxx_std(line=""):
+            return self.load(PROJECT + TOOL + line + CORE).cxx_std
+
+        # The defaults of the compilers differ
+        self.assertEqual(cxx_std(), "c++17")
+        for std in ("c++14", "c++17", "c++20", "c++23"):
+            self.assertEqual(cxx_std(f'cxx-std = "{std}"\n'), std)
+        for std in ("c++11", "C++17", "17", "gnu++17"):
+            with self.subTest(std=std):
+                self.assertRaisesRegex(ValueError, "not a valid C.. standard", cxx_std, f'cxx-std = "{std}"\n')
+        self.assertRaisesRegex(ValueError, "non-empty string", cxx_std, "cxx-std = 17\n")
 
     def test_archs(self):
         def archs(value, platform=Platform.Linux):

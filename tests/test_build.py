@@ -150,7 +150,7 @@ class BuildTest(ProjectTestCase):
 
         options = parse_args(["-C", f"{self.root}/{self.project_file}", self.platform.name.value, "build", *args])
 
-        with (patch("tensor.common.compile.run_command", run(compiled, r"(\w+)\.c$")),
+        with (patch("tensor.common.compile.run_command", run(compiled, r"(\w+)\.(?:c|cpp)$")),
               patch("tensor.common.link.run_command", run(linked, r"(\w+)\.(?:pyd|so)$"))):
             build_target(self.platform, self.root.joinpath("build"), options)
 
@@ -224,6 +224,46 @@ class BuildTest(ProjectTestCase):
         self.assertEqual(self.values("pkg._a"), (10, 1, 1))
         self.assertEqual(self.values("pkg._b"), (10, 2, 1))
         self.assertEqual(self.build(), NOTHING)
+
+    def test_compile_cxx(self):
+        # `shared` is C++ and uses the C++ runtime, and an extension in C calls it.
+        self.write("src/shared.cpp", """
+            #include <stdexcept>
+            #include <string>
+            #include <vector>
+            extern "C" int version(void);
+            static int destroyed = 0;
+            struct Guard { ~Guard() { destroyed = 1; } };
+            extern "C" int shared(void)
+            {
+                std::vector<std::string> names(3, "a");
+                try {
+                    Guard guard;
+                    throw std::runtime_error("error");
+                }
+                catch (const std::exception &) {
+                    return version() + (int)names.size() + destroyed;
+                }
+            }
+        """)
+        # The same name in C, which has its own object file
+        self.write("src/shared.c", "int version(void) { return 100; }\n")
+        self.configure('cxx-std = "c++20"')
+        project = self.root.joinpath("pyproject.toml").read_text()
+        project = project.replace('["src/shared.c"]', '["src/shared.c", "src/shared.cpp"]')
+        self.write("pyproject.toml", project.replace("src/util.c", "src/util.cpp"))
+        util = (MODULE % "_util").replace("int shared(void);", 'extern "C" int shared(void);')
+        self.write("src/util.cpp", util.replace("VALUE, MACRO", "VALUE, (int)(__cplusplus / 100)"))
+
+        self.assertEqual(self.build(), (["core", "shared", "shared", "util"], ["_core", "_util"]))
+        self.assertEqual(self.values("pkg._core"), (10, 5, 104))
+        self.assertEqual(self.values("pkg.sub._util"), (10, 2020, 104))
+        self.assertEqual(self.build(), NOTHING)
+
+        # Only the C++ files depend on the standard
+        self.write("pyproject.toml", self.root.joinpath("pyproject.toml").read_text().replace("c++20", "c++17"))
+        self.assertEqual(self.build(), (["shared", "util"], ["_core", "_util"]))
+        self.assertEqual(self.values("pkg.sub._util"), (10, 2017, 104))
 
     def test_compile_parent_directory(self):
         # The project is in another directory than its source files.

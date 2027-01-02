@@ -7,7 +7,21 @@ from pathlib import Path
 from typing import Iterable
 
 from ..models import Arch, Compiler, CompileConfig, LinkConfig
-from ..configs import OPTIMIZE_LEVEL, OPTIMIZATION_MAP
+from ..configs import CXX_SUFFIXES, OPTIMIZE_LEVEL, OPTIMIZATION_MAP
+
+
+def is_cxx_source(source: Path | str) -> bool:
+    """
+    Whether the source file is written in C++.
+
+    :param source:
+        The path to the source file.
+
+    :return:
+        True for a C++ file, False for a C file.
+    """
+
+    return Path(source).suffix in CXX_SUFFIXES
 
 
 class CompilerBase(ABC):
@@ -26,6 +40,11 @@ class CompilerBase(ABC):
     @property
     @abstractmethod
     def executable(self) -> str:
+        raise NotImplementedError
+
+    @property
+    @abstractmethod
+    def cxx_executable(self) -> str:
         raise NotImplementedError
 
     @property
@@ -48,6 +67,9 @@ class CompilerBase(ABC):
     @abstractmethod
     def link_flags(self, config: LinkConfig) -> list[str]:
         raise NotImplementedError
+
+    def cxx_flags(self, config: CompileConfig) -> list[str]:
+        return [f"-std={config.options.project.cxx_std}"]
 
     def set_include_flag(self, include_dirs: Iterable[str]) -> list[str]:
         return [f"-I{d}" for d in include_dirs]
@@ -107,8 +129,11 @@ class CompilerBase(ABC):
         return [Path(name.replace("\\ ", " ")) for name in re.split(r"(?<!\\)\s+", names.strip())]
 
     def compile_command(self, source: Path, output: Path, config: CompileConfig) -> list[str]:
-        return [self.executable,
+        cxx = is_cxx_source(source)
+
+        return [self.cxx_executable if cxx else self.executable,
                 *self.compile_flags(config),
+                *(self.cxx_flags(config) if cxx else []),
                 *self.set_include_flag(config.include_dirs),
                 *self.set_define_flag(config.define_macros),
                 *self.set_undefine_flag(config.undef_macros),
@@ -117,7 +142,8 @@ class CompilerBase(ABC):
                 "-o", str(output)]
 
     def link_command(self, objects: Iterable[Path], output: Path, config: LinkConfig) -> list[str]:
-        return [self.linker,
+        #: The C compiler does not link the C++ runtime.
+        return [self.cxx_executable if config.cxx else self.linker,
                 *self.link_flags(config),
                 #: GNU ld takes from a library only what the files before it need.
                 *map(str, objects),

@@ -22,6 +22,10 @@ class ClangCompiler(CompilerBase):
     def executable(self) -> str:
         return "clang"
 
+    @property
+    def cxx_executable(self) -> str:
+        return "clang++"
+
     def _run_sdk_command(self, command: Command) -> str:
         return run_command(command, stdout=subprocess.PIPE, encoding="utf-8").stdout.strip()
 

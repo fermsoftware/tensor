@@ -49,6 +49,7 @@ classifiers = [
     "Operating System :: MacOS",
 
     "Programming Language :: C",
+    "Programming Language :: C++",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.12",

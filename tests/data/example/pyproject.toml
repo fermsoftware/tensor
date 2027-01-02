@@ -10,3 +10,7 @@ package = "example"
 [[tool.tensor.extensions]]
 name = "example._core"
 sources = ["src/core.c"]
+
+[[tool.tensor.extensions]]
+name = "example._text"
+sources = ["src/text.cpp"]

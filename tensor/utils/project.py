@@ -8,6 +8,7 @@ from typing import Iterable
 from packaging.version import Version
 
 from ..models import Arch, ExtensionConfig, Platform, ProjectConfig
+from ..configs import CXX_DEFAULT_STANDARD, CXX_STANDARDS, CXX_SUFFIXES
 
 from .path import join_path, relative_path
 
@@ -18,7 +19,8 @@ _BUILD_KEYS = ("sources", "include-dirs", "define-macros", "libraries", "library
 #: The names of the platform tables, such as `[tool.tensor.linux]`.
 _PLATFORM_KEYS = tuple(p.value.lower() for p in Platform if p is not Platform.All)
 
-_TOOL_KEYS = ("package", "package-dir", "package-data", "version", "extensions", "exclude", *_BUILD_KEYS, *_PLATFORM_KEYS)
+_TOOL_KEYS = ("package", "package-dir", "package-data", "version", "extensions", "exclude", "cxx-std", *_BUILD_KEYS,
+              *_PLATFORM_KEYS)
 
 
 def _check_table(label: str, table: object, keys: Iterable[str]) -> None:
@@ -87,10 +89,25 @@ def _find_sources(label: str, root: Path, patterns: Iterable[str], excluded: set
     sources = _find(label, root, patterns, excluded)
 
     for source in sources:
-        if source.suffix != ".c":
-            raise ValueError("'%s' in %s is not supported. Only '.c' files can be compiled." % (source, label))
+        if source.suffix not in (".c", *CXX_SUFFIXES):
+            raise ValueError(
+                "'%s' in %s is not supported. Only C ('.c') and C++ (%s) files can be compiled."
+                % (source, label, ", ".join(f"'{suffix}'" for suffix in CXX_SUFFIXES))
+            )
 
     return sources
+
+
+def _get_cxx_std(label: str, tool: dict[str, object]) -> str:
+    if "cxx-std" not in tool:
+        return CXX_DEFAULT_STANDARD
+
+    std = _get_string(label, tool, "cxx-std")
+    if std not in CXX_STANDARDS:
+        raise ValueError(
+            "'%s' in %s is not a valid C++ standard. Choose from: %s." % (std, label, ", ".join(CXX_STANDARDS))
+        )
+    return std
 
 
 def _get_archs(label: str, table: dict[str, object]) -> list[Arch]:
@@ -269,5 +286,6 @@ def load_project(path: Path, platform: Platform, exclude: Iterable[str] = ()) ->
                          package_data=_find_package_data(root, tool),
                          shared=shared,
                          extensions=extensions,
+                         cxx_std=_get_cxx_std(label, tool),
                          archs=_get_archs(f"[tool.tensor.{platform_key}]", platform_table),
                          metadata=project)

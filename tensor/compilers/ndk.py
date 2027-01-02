@@ -30,6 +30,10 @@ class NDKClangCompiler(GCCCompiler):
             )
         return cc.as_posix()
 
+    @property
+    def cxx_executable(self) -> str:
+        return f"{self.executable}++"
+
     def compile_flags(self, config: CompileConfig):
         flags = ["-fPIC", "-Wall", "-Wextra", "-DNDEBUG", "-fvisibility=hidden",
                  "-Wno-uninitialized", "-Wno-#pragma-messages"]
@@ -45,4 +49,8 @@ class NDKClangCompiler(GCCCompiler):
 
     def link_flags(self, config: LinkConfig):
         #: Devices with 16 KB pages need this alignment. CPython is linked with it too.
-        return ["-shared", "-Wl,-z,max-page-size=16384"]
+        flags = ["-shared", "-Wl,-z,max-page-size=16384"]
+        if config.cxx:
+            #: Android has no C++ runtime that apps can use, so each module has its own.
+            flags.append("-static-libstdc++")
+        return flags

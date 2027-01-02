@@ -37,6 +37,12 @@ def config(cls=CompileConfig, optimize=None, debug=False, perf=False, **kwargs):
     return cls(SimpleNamespace(optimize=optimize, debug=debug, perf=perf), **kwargs)
 
 
+def cxx_config(std="c++17"):
+    options = config()
+    options.options.project = SimpleNamespace(cxx_std=std)
+    return options
+
+
 def compiler(platform, arch=Arch.arm64, **kwargs):
     if platform in (Platform.macOS, Platform.iOS):
         # Without an SDK, the compiler asks `xcrun` for it
@@ -71,6 +77,36 @@ class CompilersTest(ProjectTestCase):
         for platform in (Platform.Linux, Platform.Android):
             with self.subTest(platform=platform), self.assertRaisesRegex(ValueError, "not supported"):
                 executable(platform, Arch.All)
+
+    def test_cxx(self):
+        def command(platform, name, std="c++17"):
+            return compiler(platform, android_ndk=NDK).compile_command(name, Path("a.o"), cxx_config(std))
+
+        directory = "/ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
+        for platform, cc, cxx in ((Platform.Linux, "aarch64-linux-gnu-gcc", "aarch64-linux-gnu-g++"),
+                                  (Platform.macOS, "clang", "clang++"),
+                                  (Platform.iOS, "clang", "clang++"),
+                                  (Platform.Android, f"{directory}/aarch64-linux-android24-clang",
+                                   f"{directory}/aarch64-linux-android24-clang++")):
+            with self.subTest(platform=platform):
+                for name in ("a.cpp", "a.cc", "a.cxx"):
+                    self.assertEqual(command(platform, name)[0], cxx)
+                    self.assertIn("-std=c++17", command(platform, name))
+                self.assertIn("-std=c++23", command(platform, "a.cpp", "c++23"))
+                # C files do not change
+                self.assertEqual(command(platform, "a.c")[0], cc)
+                self.assertNotIn("-std=c++17", command(platform, "a.c"))
+
+                # The C compiler does not link the C++ runtime
+                link = compiler(platform, android_ndk=NDK).link_command
+                self.assertEqual(link(["a.o"], "a.so", config(LinkConfig, cxx=True))[0], cxx)
+                self.assertEqual(link(["a.o"], "a.so", config(LinkConfig))[0], cc)
+
+        # Only Android has no C++ runtime
+        for platform in (Platform.Linux, Platform.macOS, Platform.iOS, Platform.Android):
+            flags = compiler(platform).link_flags(config(LinkConfig, cxx=True))
+            self.assertEqual("-static-libstdc++" in flags, platform == Platform.Android)
+        self.assertNotIn("-static-libstdc++", compiler(Platform.Android).link_flags(config(LinkConfig)))
 
     def test_apple_target(self):
         def target(platform, arch=Arch.arm64, **kwargs):
@@ -268,6 +304,15 @@ class CompilersTest(ProjectTestCase):
         self.assertEqual(cc.compile_command("a.c", Path("a.obj"), options), [
             "cl.exe", *cc.compile_flags(options), "/Ia", "/DA", "/DB=1", "/UC",
             "/sourceDependencies", str(cc.dependency_file(Path("a.obj"))), "/Tca.c", "/Foa.obj"])
+
+        def command(name, std="c++17"):
+            return cc.compile_command(name, Path("a.obj"), cxx_config(std))
+
+        self.assertIn("/Tpa.cpp", command("a.cpp"))
+        self.assertIn("/EHsc", command("a.cc"))
+        self.assertIn("/std:c++17", command("a.cxx"))
+        self.assertIn("/std:c++latest", command("a.cpp", "c++23"))
+        self.assertNotIn("/std:c++17", command("a.c"))
 
         options = config(LinkConfig, library_dirs=["a"], libraries=["m", "z.lib", "Z.LIB"], export_symbols=("f",))
         self.assertEqual(cc.link_command(["a.obj"], Path("a.pyd"), options), [

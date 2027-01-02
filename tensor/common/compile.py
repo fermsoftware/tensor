@@ -50,8 +50,9 @@ def compile_source(platform: PlatformBase, extension: Extension, source: str, co
     #: CMake, because their object files must stay in the build directory.
     object_dir = build_dir.joinpath(*("__" if part == ".." else part for part in relative.parent.parts))
 
-    #: The name of the object file corresponding to the source file.
-    object_name = source.stem + compiler.object_suffix
+    #: The name of the object file corresponding to the source file. It keeps the
+    #: suffix, because `core.c` and `core.cpp` can be in the same directory.
+    object_name = source.name + compiler.object_suffix
     object_path = object_dir.joinpath(object_name)
 
     #: Ensure that the directory for the object file exists before compiling.
