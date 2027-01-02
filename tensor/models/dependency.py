@@ -13,6 +13,9 @@ class Dependency:
     #: The revision of the dependency.
     revision: int
 
+    #: The SHA-256 of the archive for each host, as named by `make_dep_host`.
+    sha256: dict[str, str]
+
     @property
     def release(self) -> str:
         return f"{self.name}-{self.version}-{self.revision}"

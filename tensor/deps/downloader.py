@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from ..models import Dependency
 from ..configs import DEPENDENCIES_DIR, ARCHIVES_DIR, PACKAGES_DIR
-from ..utils import get_workers, download_curl, ensure_dir, extract_archive
+from ..utils import check_sha256, get_workers, download_curl, ensure_dir, extract_archive
 
 from .host import make_dep_host
 
@@ -38,4 +38,5 @@ def download_dependencies(url: str, host: str, dependencies: list[Dependency], *
             continue
         archive = archives.joinpath(tarball)
         path = download_curl(f"{url}/{dependency.release}/{tarball}", archive)
+        check_sha256(path, dependency.sha256[dep_host])
         extract_archive(path, extract_dir, method="tar")

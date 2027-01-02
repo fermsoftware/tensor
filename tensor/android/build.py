@@ -11,8 +11,10 @@ from ..models import BuildOption, TargetOption, PythonConfig, get_archs
 from ..common import build_target
 from ..configs import (
     ANDROID_ARCHITECTURES,
+    ANDROID_CMD_TOOL_SHA256,
     ANDROID_CMD_TOOL_URL,
     ANDROID_NDK,
+    ANDROID_NDK_SHA256,
     ANDROID_NDK_URL,
     ANDROID_DEPENDENCY_URL,
     ANDROID_DEPENDENCIES,
@@ -32,6 +34,7 @@ from ..utils import (
     write_manifest,
     Manifest,
     get_workers,
+    check_sha256,
     download_httpx,
     extract_archive,
     parse_stdout_env,
@@ -247,15 +250,16 @@ def build_android(options: BuildOption) -> None:
 
     with logger.phase(f"Build {platform.value}"):
         with logger.section("Prepare Android Toolchain"):
-            tools = [(ANDROID_CMD_TOOL_URL, "cmdline-tools")]
+            tools = [(ANDROID_CMD_TOOL_URL, ANDROID_CMD_TOOL_SHA256, "cmdline-tools")]
             #: An NDK from somewhere else belongs to the user.
             if android_ndk == Path(toolchain_dir, ANDROID_NDK.name):
-                tools.append((ANDROID_NDK_URL, ANDROID_NDK.name))
+                tools.append((ANDROID_NDK_URL, ANDROID_NDK_SHA256, ANDROID_NDK.name))
 
-            for url, dest_name in tools:
+            for url, sha256, dest_name in tools:
                 archive_name = os.path.basename(url)
                 archive = Path(cache_dir, archive_name)
                 download_httpx(url, archive, verbose=logger.verbose)
+                check_sha256(archive, sha256)
 
                 dest = Path(toolchain_dir, dest_name)
                 extract_archive(archive, dest, method="tar", strip_components=1, exist_ok=True)
