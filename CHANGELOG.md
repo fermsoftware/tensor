@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased](changelogs/unreleased.md)
+
+- [`14bc4cb`][14bc4cb] Check the SHA-256 of the Android tools and the dependencies of CPython before they are used.
+
 ## [0.6.0](changelogs/0.6.0.md) - 2027-01-02
 
 - [`fc57c01`][fc57c01] Build projects with `pip install .` and `python -m build`, by using tensor as the build backend.
@@ -39,6 +43,7 @@ First release.
 - Test that the built extensions can be imported.
 - Package them as a wheel, zip or tar file.
 
+[14bc4cb]: https://github.com/fermsoftware/tensor/commit/14bc4cb79f4db68f81903e1d16c1068bf70169d0
 [fc57c01]: https://github.com/fermsoftware/tensor/commit/fc57c01f5e4b19e522e9f1b3c29ef98ab821214d
 [ded55b3]: https://github.com/fermsoftware/tensor/commit/ded55b33ca24d22ab050404d957d392e9f4a39e5
 [9480980]: https://github.com/fermsoftware/tensor/commit/948098007ce2aadfa6748d2a41df1b18d49f6c21
