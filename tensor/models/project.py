@@ -1,6 +1,8 @@
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from packaging.utils import canonicalize_name
+
 from .arch import Arch
 
 
@@ -76,6 +78,12 @@ class ProjectConfig:
 
         #: The `[project]` table.
         self.metadata = metadata
+
+    @property
+    def release(self) -> str:
+        """The name and version, as used in the file names of packages."""
+
+        return "%s-%s" % (canonicalize_name(self.name).replace("-", "_"), self.version)
 
     def select(self, names: list[str] | None = None) -> list[str]:
         """

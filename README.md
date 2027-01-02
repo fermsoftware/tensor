@@ -198,9 +198,20 @@ libraries = ["m"]
 
 </details>
 
-> [!NOTE]
-> tensor is not a build backend, so `pip install .` and `python -m build` cannot build the project.
-> Create a wheel with the `package` command and install that instead.
+#### Build with pip
+
+To build the project with `pip install .` and `python -m build`, add this to `pyproject.toml`:
+
+```toml
+[build-system]
+requires = ["tensor-cext>=0.6"]
+build-backend = "tensor.backend"
+```
+
+- The project is built for the Python that runs the command, so CPython is not downloaded. A C/C++ compiler is required.
+- The source distribution (sdist) contains the files that Git tracks, so add new files with `git add` first. It cannot contain files outside of the directory of `pyproject.toml`.
+- Editable installs (`pip install -e .`) are not supported.
+- To build for other platforms and architectures, or with options such as `--py-limited-api`, use the `tensor` command.
 
 ### 🚀 Quick Start
 

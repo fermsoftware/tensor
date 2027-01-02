@@ -5,7 +5,6 @@ from tarfile import TarFile
 from zipfile import ZipFile
 from typing import TYPE_CHECKING
 
-from packaging.utils import canonicalize_name
 from wheel.wheelfile import WheelFile
 
 from ..models import PackageFormat, Platform, ProjectConfig
@@ -87,16 +86,8 @@ class Packer:
                 )
             self.wheel_tag = self.wheel_tag.format(manylinux=manylinux)
 
-        #: The name and version, as used in the names of the package and its
-        #: `.dist-info` directory.
-        self.release = "%s-%s" % (canonicalize_name(project.name).replace("-", "_"), project.version)
-
-        package_dest = package_dest or self._package_dest_map[format]
-
-        #: Ensure that the destination directory exists, creating it if necessary.
-        ensure_dir(package_dest)
-
-        self.package_dest = Path(package_dest, f"{self.release}-{self.wheel_tag}{self._package_suffix_map[format]}")
+        package_dest = ensure_dir(package_dest or self._package_dest_map[format])
+        self.package_dest = Path(package_dest, f"{project.release}-{self.wheel_tag}{self._package_suffix_map[format]}")
 
         #: A set to keep track of written files to avoid duplicates.
         self._written = set()
@@ -109,7 +100,7 @@ class Packer:
             The :class:`WheelFile` instance to write to.
         """
 
-        dist_info = f"{self.release}.dist-info"
+        dist_info = f"{self.project.release}.dist-info"
 
         wheel = ("Wheel-Version: 1.0\n"
                  "Generator: tensor\n"

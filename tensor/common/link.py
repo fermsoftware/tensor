@@ -46,17 +46,10 @@ def link_extension(platform: PlatformBase, extension: Extension, objects: list[P
     abi_tag = platform.abi_tag(config.options.cross_build_dir, py_limited_api)
 
     path, _, name = extension.name.rpartition(".")
-    if path:
-        pkg_path = extension_dir.joinpath(*path.split("."))
-    else:
-        pkg_path = extension_dir
+    pkg_path = ensure_dir(extension_dir, *path.split("."))
 
     ext_name = name + abi_tag
     ext_output_path = pkg_path.joinpath(ext_name)
-
-    #: Ensure that the package directory exists before linking the 
-    #: extension module.
-    ensure_dir(pkg_path)
 
     #: A module built for another ABI would be packaged too, and Python could
     #: import it instead of this one.

@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from ..models import Dependency
 from ..configs import DEPENDENCIES_DIR, ARCHIVES_DIR, PACKAGES_DIR
-from ..utils import get_workers, download_curl, extract_archive
+from ..utils import get_workers, download_curl, ensure_dir, extract_archive
 
 from .host import make_dep_host
 
@@ -27,11 +27,8 @@ def download_dependencies(url: str, host: str, dependencies: list[Dependency], *
 
     dep_host = make_dep_host(host)
 
-    archives = cache_dir.joinpath(ARCHIVES_DIR)
-    packages = cache_dir.joinpath(PACKAGES_DIR)
-
-    for path in (archives, packages):
-        path.mkdir(parents=True, exist_ok=True)
+    archives = ensure_dir(cache_dir, ARCHIVES_DIR)
+    packages = ensure_dir(cache_dir, PACKAGES_DIR)
 
     extract_dir = packages.joinpath(host)
 

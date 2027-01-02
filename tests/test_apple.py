@@ -42,6 +42,14 @@ class AppleTest(ProjectTestCase):
         self.assertEqual(self.wheels(), ["example-1.0-cp314-cp314-macosx_11_0_arm64.whl"])
         self.assertFalse(self.root.joinpath(".cpython").exists())
 
+    def test_macos_backend(self):
+        self.root.joinpath("pyproject.toml").open("a").write('\n[build-system]\nrequires = []\nbuild-backend = "tensor.backend"\n')
+        process = subprocess.run([sys.executable, "-m", "pip", "wheel", "--no-build-isolation", "-w", "wheelhouse", "."],
+                                 cwd=self.root, env={**os.environ, "PYTHONPATH": str(TESTS_DIR.parent)},
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+        self.assertEqual(process.returncode, 0, process.stdout)
+        self.assertEqual(self.wheels(), ["example-1.0-cp314-cp314-macosx_11_0_arm64.whl"])
+
     def test_ios(self):
         # The extension cannot be imported on macOS
         self.tensor("iOS", "build", "--arch", "arm64")

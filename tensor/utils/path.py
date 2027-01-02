@@ -8,17 +8,20 @@ from typing import Iterable
 from ..configs import CWD
 
 
-def ensure_dir(path: Path) -> Path:
+def ensure_dir(path: str | Path, *parts: str | Path) -> Path:
     """
     Ensures that the specified directory exists.
 
     :param path:
         The path to the directory to ensure.
+    :param parts:
+        More parts of the path, which are joined to it.
 
     :return:
         The path to the directory.
     """
 
+    path = Path(path, *parts)
     path.mkdir(parents=True, exist_ok=True)
     return path
 

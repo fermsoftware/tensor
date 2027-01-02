@@ -48,15 +48,12 @@ def compile_source(platform: PlatformBase, extension: Extension, source: str, co
 
     #: Files outside of the project directory get `__` instead of `..`, like in
     #: CMake, because their object files must stay in the build directory.
-    object_dir = build_dir.joinpath(*("__" if part == ".." else part for part in relative.parent.parts))
+    object_dir = ensure_dir(build_dir, *("__" if part == ".." else part for part in relative.parent.parts))
 
     #: The name of the object file corresponding to the source file. It keeps the
     #: suffix, because `core.c` and `core.cpp` can be in the same directory.
     object_name = source.name + compiler.object_suffix
     object_path = object_dir.joinpath(object_name)
-
-    #: Ensure that the directory for the object file exists before compiling.
-    ensure_dir(object_path.parent)
 
     cmd = compiler.compile_command(source, object_path, config)
 
