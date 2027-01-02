@@ -1,5 +1,6 @@
-""" Tests for downloading and extracting files (utils/downloader.py and utils/extract.py). """
+""" Tests for downloading and extracting files (utils/downloader.py, utils/extract.py and deps/). """
 
+import hashlib
 import shutil
 import subprocess
 import threading
@@ -10,7 +11,17 @@ from pathlib import Path
 from unittest.mock import patch
 
 from support import ProjectTestCase
-from tensor.utils import download_curl, download_httpx, extract_archive
+from tensor.models import Dependency, Platform
+from tensor.configs import (
+    ANDROID_CMD_TOOL_SHA256,
+    ANDROID_DEPENDENCIES,
+    ANDROID_HOSTS,
+    ANDROID_NDK_SHA256,
+    APPLE_DEPENDENCIES,
+    APPLE_HOSTS
+)
+from tensor.deps import download_dependencies, make_dep_host
+from tensor.utils import check_sha256, download_curl, download_httpx, extract_archive
 
 
 CONTENT = b"0123456789"
@@ -104,6 +115,47 @@ class DownloadTest(ProjectTestCase):
 
         # An existing file is not downloaded again
         self.assertEqual(download_httpx("http://127.0.0.1:1", dest), dest)
+
+    def test_check_sha256(self):
+        path = self.write("dest.zip", "content")
+        sha256 = hashlib.sha256(b"content").hexdigest()
+
+        check_sha256(path, sha256)
+        self.assertEqual(path.read_text(), "content")
+
+        # Removed, so that the next run downloads it again
+        self.assertRaisesRegex(RuntimeError, f"{sha256}, but 0000 was expected", check_sha256, path, "0000")
+        self.assertFalse(path.exists())
+
+    def test_dependencies(self):
+        archive = self.root.joinpath("dependencies/archives/a-1.0-2-x86_64-linux-android.tar.gz")
+
+        def download(sha256):
+            dependency = Dependency("a", "1.0", 2, {"x86_64-linux-android": sha256})
+            download_dependencies("url", "x86_64-linux-android", [dependency], cache_dir=self.root)
+
+        # The archive is already in the cache, which is checked too
+        with patch("tensor.deps.downloader.extract_archive") as extract:
+            archive.parent.mkdir(parents=True)
+            archive.write_bytes(CONTENT)
+            self.assertRaisesRegex(RuntimeError, "SHA-256", download, "0000")
+            extract.assert_not_called()
+
+            archive.write_bytes(CONTENT)
+            download(hashlib.sha256(CONTENT).hexdigest())
+            extract.assert_called_once()
+
+        # Every archive that can be downloaded has a hash
+        for sha256 in (ANDROID_CMD_TOOL_SHA256, ANDROID_NDK_SHA256):
+            self.assertRegex(sha256, "^[0-9a-f]{64}$")
+        for dependencies, hosts in ((ANDROID_DEPENDENCIES, ANDROID_HOSTS),
+                                    (APPLE_DEPENDENCIES[Platform.macOS], APPLE_HOSTS[Platform.macOS]),
+                                    (APPLE_DEPENDENCIES[Platform.iOS], APPLE_HOSTS[Platform.iOS])):
+            for dependency in dependencies:
+                with self.subTest(dependency=dependency.release):
+                    self.assertEqual(set(dependency.sha256), {make_dep_host(host) for host in hosts.values()})
+                    for sha256 in dependency.sha256.values():
+                        self.assertRegex(sha256, "^[0-9a-f]{64}$")
 
 
 class ExtractTest(ProjectTestCase):

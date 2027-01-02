@@ -2,7 +2,7 @@
 from .cmd import join_command, is_same_command, run_command
 from .cpu import get_workers
 from .detector import detect_platform, detect_arch, is_native
-from .downloader import download_curl, download_httpx
+from .downloader import check_sha256, download_curl, download_httpx
 from .env import parse_stdout_env
 from .extract import extract_archive
 from .git import git_clone

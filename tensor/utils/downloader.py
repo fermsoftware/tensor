@@ -1,6 +1,7 @@
 
 import time
 import httpx
+import hashlib
 import subprocess
 
 from pathlib import Path
@@ -32,6 +33,30 @@ def make_part(output: Path) -> Path:
     if output.suffix:
         return output.with_name(output.name + ".part")
     return output.with_name(output.name + ".part")
+
+
+def check_sha256(path: Path, sha256: str) -> None:
+    """
+    Check that a downloaded file is the expected one, and remove it if it is not.
+
+    :param path:
+        The path to the downloaded file.
+    :param sha256:
+        The expected SHA-256 of the file, in lowercase hexadecimal.
+
+    :raises RuntimeError:
+        If the file has another SHA-256.
+    """
+
+    with path.open("rb") as fp:
+        actual = hashlib.file_digest(fp, "sha256").hexdigest()
+
+    if actual != sha256:
+        #: An existing file is not downloaded again, so the next run would fail too.
+        path.unlink()
+        raise RuntimeError(
+            "The SHA-256 of '%s' is %s, but %s was expected. The file was removed." % (path, actual, sha256)
+        )
 
 
 def download_curl(url: str, dest: Path, *, timeout: int = 300, verbose: bool = False) -> Path:

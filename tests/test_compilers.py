@@ -268,7 +268,8 @@ class CompilersTest(ProjectTestCase):
         tools = self.root / "tools"
 
         def downloads(*args):
-            with (patch("tensor.android.build.download_httpx"), patch("tensor.android.build.logger"),
+            with (patch("tensor.android.build.download_httpx"), patch("tensor.android.build.check_sha256"),
+                  patch("tensor.android.build.logger"),
                   patch("tensor.android.build.PythonConfig"), patch("tensor.android.build.Manifest"),
                   patch("tensor.android.build.get_archs", return_value=()),
                   patch("tensor.android.build.extract_archive") as extract):
