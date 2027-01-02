@@ -26,6 +26,7 @@ def build_native_python() -> None:
     from ..utils.cmd import run_command, join_command
     from ..utils.cpu import get_workers
     from ..utils.logger import logger
+    from ..utils.path import ensure_dir
 
     def is_build_script_exists(path: Path) -> str:
         """Whether the build script exists and returns the path as a string."""
@@ -39,7 +40,7 @@ def build_native_python() -> None:
 
     #: Create the host Python directory if it does not exist.
     if sys.platform != "win32":
-        HOST_PYTHON_DIR.mkdir(parents=True, exist_ok=True)
+        ensure_dir(HOST_PYTHON_DIR)
 
     if sys.platform == "win32":
         #: CPython Windows build documentation:
