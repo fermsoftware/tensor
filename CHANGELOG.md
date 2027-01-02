@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased](changelogs/unreleased.md)
+
+- [`fc57c01`][fc57c01] Build projects with `pip install .` and `python -m build`, by using tensor as the build backend.
+
 ## [0.5.0](changelogs/0.5.0.md) - 2027-01-02
 
 - [`ded55b3`][ded55b3] Build extension modules from C++ files, and choose the standard with `cxx-std`.
@@ -35,6 +39,7 @@ First release.
 - Test that the built extensions can be imported.
 - Package them as a wheel, zip or tar file.
 
+[fc57c01]: https://github.com/fermsoftware/tensor/commit/fc57c01f5e4b19e522e9f1b3c29ef98ab821214d
 [ded55b3]: https://github.com/fermsoftware/tensor/commit/ded55b33ca24d22ab050404d957d392e9f4a39e5
 [9480980]: https://github.com/fermsoftware/tensor/commit/948098007ce2aadfa6748d2a41df1b18d49f6c21
 [1785246]: https://github.com/fermsoftware/tensor/commit/17852467be8b123003ac52a3784f62b2ddbc16ea
