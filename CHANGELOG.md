@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased](changelogs/unreleased.md)
+## [0.5.0](changelogs/0.5.0.md) - 2027-01-02
 
 - [`ded55b3`][ded55b3] Build extension modules from C++ files, and choose the standard with `cxx-std`.
 
