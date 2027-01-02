@@ -8,11 +8,36 @@ import tarfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from wheel.wheelfile import WheelFile
+
 from .models import Platform, ProjectConfig
 from .configs import PYPROJECT_FILE
 from .python import get_inplace_arch
 from .utils import detect_platform, ensure_dir, load_project, logger, run_command
 from .utils.metadata import make_entry_points, make_metadata
+
+
+#: The module of an editable install that finds the C extension modules, because
+#: Python only searches the source directory for the modules of the package.
+_EDITABLE_FINDER = '''\
+import sys
+
+from pathlib import Path
+
+MODULES = %r
+
+
+class Finder:
+
+    @staticmethod
+    def find_spec(name, path=None, target=None):
+        if name in MODULES:
+            from importlib.util import spec_from_file_location
+            return spec_from_file_location(name, Path(__file__).parent.joinpath(MODULES[name]))
+
+
+sys.meta_path.insert(0, Finder)
+'''
 
 
 def _run_tensor(*args: str) -> None:
@@ -128,6 +153,71 @@ def build_wheel(wheel_directory: str, config_settings: dict | None = None, metad
         wheel.replace(dest.joinpath(wheel.name))
 
     return wheel.name
+
+
+#: An editable wheel has the same metadata.
+prepare_metadata_for_build_editable = prepare_metadata_for_build_wheel
+
+
+def build_editable(wheel_directory: str, config_settings: dict | None = None, metadata_directory: str | None = None) -> str:
+    """
+    Builds a wheel for `pip install -e` (PEP 660). It contains the C extension
+    modules, and a link to the directory with the Python files.
+
+    :param wheel_directory:
+        The directory to create the wheel in.
+    :param config_settings:
+        The settings of the frontend. They are not used.
+    :param metadata_directory:
+        The prepared metadata. It is not used.
+
+    :return:
+        The file name of the wheel.
+
+    :raise ValueError:
+        If the package cannot be imported from its directory.
+    """
+
+    project = load_project(PYPROJECT_FILE, Platform(detect_platform()))
+
+    #: Without Python files, there is nothing to link to.
+    if project.package_dir is None:
+        return build_wheel(wheel_directory)
+
+    parts = project.package.split(".")
+    if list(project.package_dir.parts[-len(parts):]) != parts:
+        raise ValueError(
+            "'package-dir' must end with '%s' for an editable install, but it is '%s'. Rename the directory, or use "
+            "'pip install .'." % ("/".join(parts), project.package_dir)
+        )
+
+    source_dir = str(project.package_dir.parents[len(parts) - 1])
+    finder = "_editable_" + project.release.partition("-")[0]
+    names = project.select()
+    modules = {}
+
+    dest = ensure_dir(wheel_directory)
+
+    with TemporaryDirectory(dir=dest) as directory:
+        name = build_wheel(directory)
+
+        with WheelFile(Path(directory, name)) as source, WheelFile(dest.joinpath(name), "w") as whl:
+            for file in source.namelist():
+                module = file.partition(".")[0].replace("/", ".")
+                if file.endswith((".pyd", ".so")) and module in names:
+                    modules[module] = file
+                #: The other files of the package are used from the source directory.
+                elif file.startswith("/".join(parts) + "/") or file == source.record_path:
+                    continue
+                whl.writestr(file, source.read(file))
+
+            whl.writestr(f"{finder}.py", _EDITABLE_FINDER % (modules, ))
+
+            #: IDEs understand a plain path, but its encoding depends on the version of Python.
+            link = source_dir if source_dir.isascii() else f"import sys; sys.path.append({source_dir!a})"
+            whl.writestr(f"{finder}.pth", f"{link}\nimport {finder}\n")
+
+    return name
 
 
 def build_sdist(sdist_directory: str, config_settings: dict | None = None) -> str:

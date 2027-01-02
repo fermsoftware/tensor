@@ -50,6 +50,13 @@ class AppleTest(ProjectTestCase):
         self.assertEqual(process.returncode, 0, process.stdout)
         self.assertEqual(self.wheels(), ["example-1.0-cp314-cp314-macosx_11_0_arm64.whl"])
 
+    def test_macos_editable(self):
+        self.root.joinpath("pyproject.toml").open("a").write('\n[build-system]\nrequires = []\nbuild-backend = "tensor.backend"\n')
+        python = self.install_editable(self.root)
+        code = "import example; print(example.add(2, 3), example.repeat('ab', 2), example.__file__)"
+        output = subprocess.check_output([python, "-P", "-c", code], text=True)
+        self.assertEqual(output.strip(), f"5 abab {self.root / 'example/__init__.py'}")
+
     def test_ios(self):
         # The extension cannot be imported on macOS
         self.tensor("iOS", "build", "--arch", "arm64")

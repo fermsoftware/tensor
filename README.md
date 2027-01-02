@@ -210,8 +210,14 @@ build-backend = "tensor.backend"
 
 - The project is built for the Python that runs the command, so CPython is not downloaded. A C/C++ compiler is required.
 - The source distribution (sdist) contains the files that Git tracks, so add new files with `git add` first. It cannot contain files outside of the directory of `pyproject.toml`.
-- Editable installs (`pip install -e .`) are not supported.
 - To build for other platforms and architectures, or with options such as `--py-limited-api`, use the `tensor` command.
+
+To work on the project, install it with `pip install -e .`, which needs `tensor-cext` 0.7 or later. Python uses your `.py` files directly, so changes to them take effect without installing again.
+
+- Run `pip install -e .` again after you change C/C++ files, dependencies, entry points or the version. All C/C++ files are compiled again.
+- Files that `package-data` moves into the package, such as `"data" = "mypkg/data"`, are not found. Keep them in the package directory instead.
+- `package-dir` must end with the name of the package, such as `python/mypkg`.
+- Without a `src` directory, other directories of the project, such as `tests`, can be imported too.
 
 ### 🚀 Quick Start
 
