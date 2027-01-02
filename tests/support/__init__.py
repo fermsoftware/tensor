@@ -1,7 +1,10 @@
 """ Shared code for the tests. """
 
+import os
 import shutil
+import subprocess
 import sys
+import sysconfig
 import tempfile
 import unittest
 
@@ -51,6 +54,19 @@ class ProjectTestCase(unittest.TestCase):
             compiler = shutil.which(get_platform(Platform.Linux, arch).compiler.executable)
         if compiler is None:
             self.skipTest("No compiler is installed")
+
+    def install_editable(self, project):
+        """Runs `pip install -e` in a new virtual environment and returns its Python."""
+        venv = self.root.joinpath("venv")
+        subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(venv)], check=True)
+        python = venv.joinpath("Scripts/python.exe" if WINDOWS else "bin/python")
+        # pip and the dependencies of tensor come from the Python that runs the tests
+        path = os.pathsep.join([str(TESTS_DIR.parent), sysconfig.get_path("purelib")])
+        process = subprocess.run([python, "-m", "pip", "install", "--no-build-isolation", "--no-deps", "--no-index",
+                                  "-e", str(project)], env={**os.environ, "PYTHONPATH": path},
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+        self.assertEqual(process.returncode, 0, process.stdout)
+        return python
 
 
 class PlatformTestCase(ProjectTestCase):
