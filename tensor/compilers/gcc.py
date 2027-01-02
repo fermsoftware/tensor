@@ -27,6 +27,10 @@ class GCCCompiler(CompilerBase):
             )
         return f"{name}-gcc"
 
+    @property
+    def cxx_executable(self) -> str:
+        return self.executable.removesuffix("gcc") + "g++"
+
     def compile_flags(self, config: CompileConfig) -> list[str]:
         flags = ["-fPIC", "-Wall", "-Wextra", "-DNDEBUG", "-fvisibility=hidden",
                  "-Wno-maybe-uninitialized"]

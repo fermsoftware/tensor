@@ -64,5 +64,8 @@ class LinkConfig:
     #: The symbols to export from the shared library.
     export_symbols: tuple[str, ...] = field(default_factory=tuple)
 
+    #: Whether any of the objects was compiled from C++.
+    cxx: bool = False
+
     #: The environment variables to use during the linking process.
     env: dict[str, str] | None = field(default=None)

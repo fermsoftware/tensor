@@ -34,6 +34,11 @@ from .windows import (
     WINDOWS_DEPENDENCY_URL,
     WINDOWS_DEPENDENCIES
 )
+from .cxx import (
+    CXX_SUFFIXES,
+    CXX_STANDARDS,
+    CXX_DEFAULT_STANDARD
+)
 from .optimization import (
     OPTIMIZE_LEVEL,
     OPTIMIZATION_MAP

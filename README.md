@@ -103,7 +103,7 @@ name = "mypkg._core"
 sources = ["src/core.c"]
 ```
 
-Paths are relative to the directory containing `pyproject.toml`. `sources`, `exclude` and `include-dirs` accept patterns such as `src/**/*.c`. Paths can point outside of that directory, such as `../../src/*.c`. Only `.c` files can be compiled.
+Paths are relative to the directory containing `pyproject.toml`. `sources`, `exclude` and `include-dirs` accept patterns such as `src/**/*.c`. Paths can point outside of that directory, such as `../../src/*.c`. C (`.c`) and C++ (`.cpp`, `.cc` and `.cxx`) files can be compiled, also in the same extension module.
 
 | Key in `[tool.tensor]` | Description                                                                          |
 | ---------------------- | ------------------------------------------------------------------------------------ |
@@ -115,12 +115,14 @@ Paths are relative to the directory containing `pyproject.toml`. `sources`, `exc
 | `define-macros`        | Macros, such as `"NAME"` or `"NAME=1"`                                               |
 | `libraries`            | Libraries to link against                                                            |
 | `library-dirs`         | Library search directories                                                           |
+| `cxx-std`              | C++ standard: `c++14`, `c++17` (default), `c++20` or `c++23`                         |
 
 - **One extension module:** `[[tool.tensor.extensions]]` needs `name` and `sources`, and also accepts `include-dirs`, `define-macros`, `libraries` and `library-dirs`.
 - **One platform:** `[tool.tensor.windows]`, `linux`, `macos`, `android` and `ios` add to `sources`, `exclude`, `include-dirs`, `define-macros`, `libraries` and `library-dirs`.
 - **Architectures:** `arch` in a platform table, such as `arch = ["x86_64", "arm64"]` in `[tool.tensor.linux]`, sets what `build` and `package` use without `--arch`.
 - **Other files:** `[tool.tensor.package-data]` maps a file or directory to its path in the package, such as `"data" = "mypkg/data"`.
 - **Hidden files:** files and directories in `package-dir` that start with a dot, such as `.env`, are not packaged. Add the ones you need to `package-data`.
+- **C++ on Android:** the C++ runtime is linked into every extension module, because Android has none for apps.
 - **Version from a header:** set `dynamic = ["version"]` in `[project]`, then:
 
 ```toml
@@ -164,6 +166,7 @@ exclude = ["csrc/tests", "csrc/common/old.c"]
 include-dirs = ["include"]
 define-macros = ["USE_FAST_MATH", "BUFFER_SIZE=4096"]
 library-dirs = ["libs"]
+cxx-std = "c++20"                    # Only for C++ files
 
 [tool.tensor.version]
 file = "include/version.h"

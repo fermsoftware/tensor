@@ -11,7 +11,7 @@ from typing import Iterable
 from ..models import Arch, Compiler, CompileConfig, LinkConfig
 from ..configs import WINDOWS_VSROOT, WINDOWS_VSWHERE
 
-from .base import CompilerBase
+from .base import CompilerBase, is_cxx_source
 
 
 #: Mapping of target architectures to MSVC architecture strings.
@@ -231,6 +231,10 @@ class MSVCCompiler(CompilerBase):
         return find_msvc_compiler(self.arch, self._vswhere)
 
     @property
+    def cxx_executable(self) -> str:
+        return self.executable
+
+    @property
     def linker(self) -> str:
         return find_msvc_linker(self.arch, self._vswhere)
 
@@ -258,6 +262,13 @@ class MSVCCompiler(CompilerBase):
         if config.options.perf:
             flags.append("/Oy-")
         return flags
+
+    def cxx_flags(self, config: CompileConfig) -> list[str]:
+        std = config.options.project.cxx_std
+        #: Without these, exceptions do not call destructors and `__cplusplus` is always 199711L.
+        return ["/EHsc", "/Zc:__cplusplus",
+                #: MSVC has no final name for C++23 yet.
+                "/std:c++latest" if std == "c++23" else f"/std:{std}"]
 
     def link_flags(self, config: LinkConfig) -> list[str]:
         flags = ["/nologo", "/DLL", "/INCREMENTAL:NO", "/MANIFEST:EMBED,ID=2", "/MANIFESTUAC:NO"]
@@ -304,13 +315,16 @@ class MSVCCompiler(CompilerBase):
         return [Path(name) for name in (data["Source"], *data["Includes"])]
 
     def compile_command(self, source: Path, output: Path, config: CompileConfig) -> list[str]:
+        cxx = is_cxx_source(source)
+
         return [self.executable,
                 *self.compile_flags(config),
+                *(self.cxx_flags(config) if cxx else []),
                 *self.set_include_flag(config.include_dirs),
                 *self.set_define_flag(config.define_macros),
                 *self.set_undefine_flag(config.undef_macros),
                 *self.dependency_flags(output),
-                f"/Tc{source}",
+                f"{'/Tp' if cxx else '/Tc'}{source}",
                 f"/Fo{output}"]
 
     def link_command(self, objects: Iterable[Path], output: Path, config: LinkConfig) -> list[str]:

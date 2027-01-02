@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Iterable
 
 from ..models import Extension, TargetOption, CompileConfig, LinkConfig
+from ..compilers import is_cxx_source
 from ..platforms import PlatformBase
 from ..utils import ensure_dir, get_workers
 
@@ -58,6 +59,7 @@ def make_link_configs(extensions: Iterable[Extension], options: TargetOption,
                        library_dirs=extension.library_dirs,
                        libraries=extension.libraries,
                        export_symbols=extension.export_symbols,
+                       cxx=any(map(is_cxx_source, [*extension.sources, *options.project.shared.sources])),
                        env=env)
             for extension in extensions]
 

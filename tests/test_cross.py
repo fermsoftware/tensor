@@ -54,12 +54,14 @@ class CrossTest(ProjectTestCase):
         self.assertIn("The original apt settings were restored.", output)
         self.assertEqual(self.settings(), settings)
         self.assertArm64(".extensions/Linux/aarch64-linux-gnu/extensions/example/_core.*.so")
+        self.assertArm64(".extensions/Linux/aarch64-linux-gnu/extensions/example/_text.*.so")
         # Missing if CPython was built without the libraries
         self.assertArm64("cross-build/Linux/aarch64-linux-gnu/lib/python3.14/lib-dynload/_ctypes.*.so")
 
         self.tensor("Linux", "package", "--arch", "arm64")
         self.assertEqual([path.name for path in self.root.glob("wheelhouse/*.whl")],
-                         ["example-1.0-cp314-cp314-manylinux_2_17_aarch64.whl"])
+                         # The C++ runtime of `_text` needs more than manylinux_2_17
+                         ["example-1.0-cp314-cp314-manylinux_2_24_aarch64.whl"])
 
         # CPython is built, so nothing is installed again
         self.assertNotIn("apt settings", self.tensor("Linux", "build", "--arch", "arm64"))

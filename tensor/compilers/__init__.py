@@ -2,7 +2,7 @@
 from typing import Iterable
 from ..models import Platform, Arch
 
-from .base import CompilerBase
+from .base import CompilerBase, is_cxx_source
 from .clang import ClangCompiler
 from .gcc import GCCCompiler
 from .msvc import MSVCCompiler
