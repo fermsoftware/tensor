@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased](changelogs/unreleased.md)
+## [0.6.0](changelogs/0.6.0.md) - 2027-01-02
 
 - [`fc57c01`][fc57c01] Build projects with `pip install .` and `python -m build`, by using tensor as the build backend.
 
