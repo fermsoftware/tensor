@@ -1,5 +1,6 @@
 """ Shared code for the tests. """
 
+import shutil
 import sys
 import tempfile
 import unittest
@@ -8,7 +9,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from tensor.models import Platform
-from tensor.platforms import PlatformBase
+from tensor.compilers.msvc import find_msvc_compiler
+from tensor.platforms import PlatformBase, get_platform
+from tensor.python import check_inplace_python, get_inplace_arch
 from tensor.utils import load_project
 
 
@@ -34,6 +37,20 @@ class ProjectTestCase(unittest.TestCase):
     def load(self, content, platform=Platform.Linux, exclude=()):
         path = self.write("pyproject.toml", content)
         return load_project(path, platform, exclude)
+
+    def require_compiler(self):
+        """Skips the test if this machine cannot build for the Python that runs it."""
+        try:
+            check_inplace_python()
+        except ValueError as error:
+            self.skipTest(str(error))
+        arch = get_inplace_arch()
+        if WINDOWS:
+            compiler = find_msvc_compiler(arch)
+        else:
+            compiler = shutil.which(get_platform(Platform.Linux, arch).compiler.executable)
+        if compiler is None:
+            self.skipTest("No compiler is installed")
 
 
 class PlatformTestCase(ProjectTestCase):

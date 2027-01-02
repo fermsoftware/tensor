@@ -10,9 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from support import DATA_DIR, TESTS_DIR, WINDOWS, ProjectTestCase
-from tensor.compilers.msvc import find_msvc_compiler
-from tensor.models import Arch, Platform
-from tensor.platforms import get_platform
+from tensor.models import Arch
 from tensor.python import check_inplace_python, get_inplace_arch, get_inplace_version
 
 
@@ -56,17 +54,8 @@ class InplaceTest(ProjectTestCase):
 
     @unittest.skipUnless(sys.platform in ("win32", "linux"), "test_apple.py builds for macOS")
     def test_commands(self):
-        try:
-            check_inplace_python()
-        except ValueError as error:
-            self.skipTest(str(error))
+        self.require_compiler()
         platform, arch = "Windows" if WINDOWS else "Linux", get_inplace_arch()
-        if WINDOWS:
-            compiler = find_msvc_compiler(arch)
-        else:
-            compiler = shutil.which(get_platform(Platform.Linux, arch).compiler.executable)
-        if compiler is None:
-            self.skipTest("No compiler is installed")
 
         shutil.copytree(DATA_DIR / "example", self.root, dirs_exist_ok=True)
 
