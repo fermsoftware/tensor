@@ -2,7 +2,7 @@
     <h2>tensor</h2>
 </div>
 
-<p align="center">A cross-platform tool for building, testing, and packaging your own Python C extensions.</p>
+<p align="center">A cross-platform tool for building, testing, and packaging your own Python C/C++ extensions.</p>
 
 ### 💻 Supported Platforms
 

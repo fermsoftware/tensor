@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tensor-cext"
-version = "0.5.0"
-description = "A tool for building, testing and packaging Python C extensions for Windows, Linux, macOS, Android and iOS."
+version = "0.6.0"
+description = "A tool for building, testing and packaging Python C/C++ extensions for Windows, Linux, macOS, Android and iOS."
 authors = [
     { name = "wxrayut" }
 ]
@@ -17,11 +17,13 @@ keywords = [
     "python",
     "cpython",
     "c extension",
+    "c++ extension",
     "c api",
     "limited api",
     "abi3",
     "build",
     "build tool",
+    "build backend",
     "compiler",
     "cross-compilation",
     "packaging",
