@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased](changelogs/unreleased.md)
+
+- [`ded55b3`][ded55b3] Build extension modules from C++ files, and choose the standard with `cxx-std`.
+
 ## [0.4.0](changelogs/0.4.0.md) - 2027-01-02
 
 - [`9480980`][9480980] Build for another Linux architecture with one command on Ubuntu 24.04. The cross-compiler is installed during the build.
@@ -31,6 +35,7 @@ First release.
 - Test that the built extensions can be imported.
 - Package them as a wheel, zip or tar file.
 
+[ded55b3]: https://github.com/fermsoftware/tensor/commit/ded55b33ca24d22ab050404d957d392e9f4a39e5
 [9480980]: https://github.com/fermsoftware/tensor/commit/948098007ce2aadfa6748d2a41df1b18d49f6c21
 [1785246]: https://github.com/fermsoftware/tensor/commit/17852467be8b123003ac52a3784f62b2ddbc16ea
 [4705104]: https://github.com/fermsoftware/tensor/commit/4705104a2665dbd4fd9040ae80119535743a2fbb
